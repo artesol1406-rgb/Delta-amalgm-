@@ -771,24 +771,28 @@ Formato JSON requerido:
 
     const userPrompt = `Intención declarada: ${telos || "no declarada"}. Contexto: ${contexto || "ninguno"}. Personaje foco: ${personajeFoco || "ninguno, historia completa"}.\n\nMANUSCRITO A ANALIZAR:\n${text.slice(0, 30000)}`;
 
-    const groqClient = getGroqClient(groqApiKey);
-    if (groqClient) {
-      try {
-        const completion = await groqClient.chat.completions.create({
-          model: "openai/gpt-oss-120b",
-          messages: [
-            { role: "system", content: sysPrompt },
-            { role: "user", content: userPrompt },
-          ],
-          temperature: 0.2,
-          max_completion_tokens: 2048,
-          response_format: { type: "json_object" },
-        });
-        const raw = completion.choices[0]?.message?.content || "{}";
-        const parsed = JSON.parse(raw);
-        return res.json(parsed);
-      } catch (err) {
-        console.warn("[Narrative Groq Analysis Fallback]:", err);
+    const selectedProvider = req.body?.provider || (groqApiKey ? "groq" : "gemini");
+
+    if (selectedProvider === "groq") {
+      const groqClient = getGroqClient(groqApiKey);
+      if (groqClient) {
+        try {
+          const completion = await groqClient.chat.completions.create({
+            model: "openai/gpt-oss-120b",
+            messages: [
+              { role: "system", content: sysPrompt },
+              { role: "user", content: userPrompt },
+            ],
+            temperature: 0.2,
+            max_completion_tokens: 2048,
+            response_format: { type: "json_object" },
+          });
+          const raw = completion.choices[0]?.message?.content || "{}";
+          const parsed = JSON.parse(raw);
+          return res.json(parsed);
+        } catch (err) {
+          console.warn("[Narrative Groq Analysis Fallback]:", err);
+        }
       }
     }
 

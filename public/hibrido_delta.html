@@ -1,0 +1,1917 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Δ · Híbrido · Sustrato Gramatical Completo (Fase 2)</title>
+<style>
+  :root {
+    --bg: #0a0c11; --surface: #121620; --surface2: #0e1119;
+    --border: #1e2638; --accent: #00e5ff; --amber: #ffb300;
+    --green: #4ade80; --red: #f87171; --purple: #a78bfa;
+    --pink: #f472b6; --text: #e2e8f0; --muted: #8896aa;
+    --mono: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+    --sans: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    background: var(--bg); color: var(--text);
+    font-family: var(--sans); font-size: 0.9rem;
+    display: flex; flex-direction: column; height: 100vh; overflow: hidden;
+  }
+  header {
+    background: var(--surface); border-bottom: 1px solid var(--border);
+    padding: 10px 16px; display: flex; align-items: center;
+    gap: 10px; flex-wrap: wrap;
+    font-family: var(--mono); font-size: 0.76rem;
+  }
+  header h1 { color: var(--accent); font-size: 0.95rem; margin-right: auto; }
+  header button {
+    background: transparent; color: var(--muted);
+    border: 1px solid var(--border); padding: 5px 10px;
+    border-radius: 4px; font-family: var(--mono);
+    font-size: 0.7rem; cursor: pointer;
+  }
+  header button:hover { color: var(--accent); border-color: var(--accent); }
+  header button.pause { border-color: var(--red); color: var(--red); }
+  .badge {
+    padding: 3px 8px; border-radius: 3px;
+    border: 1px solid var(--green); color: var(--green);
+    font-size: 0.64rem;
+  }
+  .badge.off { border-color: var(--muted); color: var(--muted); }
+
+  main { flex: 1; display: flex; overflow: hidden; }
+  #chatCol {
+    flex: 1; display: flex; flex-direction: column;
+    overflow: hidden; border-right: 1px solid var(--border);
+  }
+  #chatLog {
+    flex: 1; overflow-y: auto; padding: 16px;
+    display: flex; flex-direction: column; gap: 12px;
+  }
+  .msg {
+    max-width: 86%; padding: 11px 15px;
+    border-radius: 10px; font-size: 0.88rem;
+    line-height: 1.55; word-break: break-word;
+    white-space: pre-wrap;
+  }
+  .msg.user {
+    align-self: flex-end; background: #182234;
+    border: 1px solid #233552; color: #cbd5e1;
+  }
+  .msg.bot {
+    align-self: flex-start; background: var(--surface);
+    border: 1px solid var(--border);
+  }
+  .msg.bot .firma {
+    font-family: var(--mono); color: var(--accent);
+    font-weight: 700; font-size: 1.05rem; margin-bottom: 4px;
+  }
+  .msg.bot .espanol {
+    color: var(--green); font-size: 0.84rem; font-style: italic; margin-bottom: 4px;
+  }
+  .msg.bot .frase {
+    color: #f1f5f9; font-size: 0.88rem; font-family: var(--sans);
+    padding: 6px 10px; background: rgba(255,255,255,0.03);
+    border-left: 2px solid var(--purple); border-radius: 2px 6px 6px 2px;
+    margin-top: 5px; line-height: 1.45;
+  }
+  .msg.bot.leer {
+    border-color: var(--green); background: rgba(74,222,128,0.05);
+  }
+  .msg.bot.leer::before {
+    content: "→ "; color: var(--green); font-weight: 700;
+  }
+  .msg.bot.emitir {
+    border-color: var(--accent); background: rgba(0,229,255,0.05);
+  }
+  .msg.bot.emitir::before {
+    content: "✦ "; color: var(--accent); font-weight: 700;
+  }
+  .msg.bot.patron {
+    border-color: var(--amber); background: rgba(255,179,0,0.05);
+  }
+  .msg.bot.patron::before {
+    content: "◆ "; color: var(--amber); font-weight: 700;
+  }
+  .msg.bot.pregunta {
+    border-color: var(--pink); background: rgba(244,114,182,0.08);
+  }
+  .msg.bot.pregunta::before {
+    content: "◇ CURIOSIDAD: "; color: var(--pink); font-weight: 700;
+  }
+  .msg .meta {
+    font-family: var(--mono); font-size: 0.62rem;
+    color: var(--muted); margin-top: 6px; padding-top: 5px;
+    border-top: 1px dashed rgba(255,255,255,0.06);
+    display: flex; gap: 8px; flex-wrap: wrap;
+  }
+  .msg .meta .freq { color: var(--amber); }
+  .msg .meta .dims { color: var(--accent); }
+  .msg .meta .pol { font-weight: bold; }
+
+  #composer {
+    background: var(--surface); border-top: 1px solid var(--border);
+    padding: 10px 14px; display: flex; gap: 8px; align-items: flex-end;
+  }
+  #input {
+    flex: 1; background: var(--surface2);
+    border: 1px solid var(--border); color: var(--text);
+    border-radius: 6px; padding: 10px 12px;
+    font-family: var(--sans); font-size: 0.9rem;
+    resize: none; min-height: 44px; max-height: 120px;
+    line-height: 1.45; outline: none;
+  }
+  #input:focus { border-color: var(--accent); }
+  #send {
+    background: var(--accent); color: #000; border: none;
+    padding: 11px 20px; border-radius: 6px;
+    font-family: var(--mono); font-size: 0.78rem;
+    font-weight: 700; cursor: pointer; white-space: nowrap;
+  }
+
+  #sideCol {
+    width: 440px; display: flex; flex-direction: column;
+    background: var(--surface2); overflow: hidden;
+  }
+  @media (max-width: 1000px) {
+    main { flex-direction: column; }
+    #sideCol { width: 100%; max-height: 40vh; border-top: 1px solid var(--border); }
+  }
+  .tabs {
+    display: flex; border-bottom: 1px solid var(--border);
+    background: var(--surface); flex-wrap: wrap;
+  }
+  .tab {
+    flex: 1; background: transparent; border: none;
+    color: var(--muted); padding: 10px 4px;
+    font-family: var(--mono); font-size: 0.6rem;
+    cursor: pointer; border-bottom: 2px solid transparent;
+    text-transform: uppercase; letter-spacing: 0.04em;
+    min-width: 50px;
+  }
+  .tab:hover { color: var(--text); }
+  .tab.active { color: var(--accent); border-bottom-color: var(--accent); }
+  .tab-content { display: none; flex: 1; overflow-y: auto; padding: 12px 14px; }
+  .tab-content.active { display: block; }
+
+  .dims { display: flex; flex-direction: column; gap: 3px; }
+  .dim {
+    display: grid; grid-template-columns: 34px 1fr 54px;
+    gap: 6px; align-items: center;
+    font-family: var(--mono); font-size: 0.72rem;
+  }
+  .dim .sym { color: var(--accent); text-align: center; font-size: 1rem; }
+  .dim .bar { height: 5px; background: var(--surface); border-radius: 3px; overflow: hidden; }
+  .dim .bar-fill {
+    height: 100%;
+    background: linear-gradient(90deg, var(--accent), var(--amber));
+    transition: width 0.4s;
+  }
+  .dim .val { color: var(--amber); text-align: right; font-size: 0.68rem; }
+
+  #stats {
+    padding: 10px 14px; border-top: 1px solid var(--border);
+    font-family: var(--mono); font-size: 0.68rem;
+    color: var(--muted); line-height: 1.8;
+    background: var(--surface);
+  }
+  #stats b { color: var(--accent); font-weight: 500; }
+
+  .note {
+    font-family: var(--mono); font-size: 0.64rem;
+    color: var(--muted); line-height: 1.6;
+    padding: 8px 10px; background: var(--surface);
+    border-left: 2px solid var(--amber);
+    border-radius: 0 4px 4px 0; margin-bottom: 10px;
+  }
+
+  .nodo-item {
+    padding: 8px 10px; background: var(--surface);
+    border: 1px solid var(--border); border-radius: 4px;
+    margin-bottom: 5px; font-family: var(--mono); font-size: 0.72rem;
+    color: var(--muted);
+  }
+  .nodo-item.consolidado { border-color: var(--amber); background: rgba(255,179,0,0.04); }
+  .nodo-item .firma { color: var(--accent); font-weight: 700; font-size: 0.85rem; }
+  .nodo-item .freq { color: var(--amber); }
+  .nodo-item .lex { color: var(--green); font-size: 0.65rem; margin-top: 2px; }
+  .nodo-item .pol { font-weight: bold; }
+
+  .arista-item {
+    padding: 6px 8px; background: var(--surface);
+    border: 1px solid var(--border); border-radius: 4px;
+    margin-bottom: 4px; font-family: var(--mono); font-size: 0.7rem;
+    color: var(--muted);
+    display: flex; justify-content: space-between;
+  }
+  .arista-item .origen { color: var(--accent); }
+  .arista-item .destino { color: var(--green); }
+  .arista-item .peso { color: var(--amber); }
+
+  .lex-item {
+    display: grid; grid-template-columns: 1fr auto;
+    gap: 6px; padding: 6px 8px;
+    background: var(--surface); border: 1px solid var(--border);
+    border-radius: 4px; margin-bottom: 4px;
+    font-family: var(--mono); font-size: 0.72rem;
+    align-items: center;
+  }
+  .lex-item .word { color: var(--text); }
+  .lex-item .cat { color: var(--purple); font-size: 0.6rem; }
+  .lex-item .firma { color: var(--accent); font-size: 0.65rem; }
+  .lex-item.learned { border-color: var(--purple); }
+  .lex-item.learned .word::after {
+    content: " ✦"; color: var(--purple); font-size: 0.7rem;
+  }
+
+  .pend-item {
+    display: flex; gap: 6px; align-items: center;
+    padding: 6px 8px; background: var(--surface);
+    border: 1px solid var(--border); border-radius: 4px;
+    margin-bottom: 4px; font-family: var(--mono); font-size: 0.72rem;
+  }
+  .pend-item .word { color: var(--amber); flex: 1; }
+  .pend-item .freq { color: var(--muted); font-size: 0.6rem; }
+  .pend-item .btn {
+    background: transparent; border: 1px solid var(--border);
+    color: var(--muted); padding: 2px 6px;
+    border-radius: 3px; cursor: pointer;
+    font-family: var(--mono); font-size: 0.62rem;
+  }
+  .pend-item .btn:hover { color: var(--accent); border-color: var(--accent); }
+
+  .ciclo-item {
+    padding: 6px 8px; background: var(--surface);
+    border: 1px solid var(--border); border-radius: 4px;
+    margin-bottom: 4px; font-family: var(--mono); font-size: 0.68rem;
+    color: var(--muted);
+  }
+  .ciclo-item.emitir { border-color: var(--accent); }
+  .ciclo-item.leer { border-color: var(--green); }
+  .ciclo-item.patron { border-color: var(--amber); }
+  .ciclo-item.callar { border-color: var(--muted); opacity: 0.6; }
+  .ciclo-item .accion { color: var(--text); font-weight: 700; }
+  .ciclo-item .valor { color: var(--accent); }
+
+  .prompt-view {
+    font-family: var(--mono); font-size: 0.74rem; color: #cbd5e1;
+    line-height: 1.65; white-space: pre-wrap; background: var(--surface);
+    padding: 12px; border-radius: 6px; border: 1px solid var(--border);
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <h1>Δ · Híbrido con Base Gramatical (350+ entradas)</h1>
+  <span class="badge" id="badge">activo · ciclo 8s · gramática y geodésicas</span>
+  <button id="pauseBtn" class="pause">⏸ Pausar</button>
+  <button id="resetBtn">Reset</button>
+  <button id="exportBtn">Exportar</button>
+  <a href="/manual_delta.html" target="_blank" style="text-decoration:none;"><button type="button" style="border-color:var(--accent);color:var(--accent);">📚 Manual Δ</button></a>
+</header>
+
+<main>
+  <div id="chatCol">
+    <div id="chatLog"></div>
+    <div id="composer">
+      <textarea id="input" placeholder="Escribí texto en español o firmas Δ. Ej: 'el amor busca la calma pero encuentra el miedo'"></textarea>
+      <button id="send">Enviar</button>
+    </div>
+  </div>
+
+  <div id="sideCol">
+    <div class="tabs">
+      <button class="tab active" data-tab="ciclo">Ciclo</button>
+      <button class="tab" data-tab="dims">Σ</button>
+      <button class="tab" data-tab="lex">Gramática</button>
+      <button class="tab" data-tab="grafo">Grafo</button>
+      <button class="tab" data-tab="pend">Pendientes</button>
+      <button class="tab" data-tab="prompt">Sistema</button>
+      <button class="tab" data-tab="madre">Texto Madre</button>
+    </div>
+
+    <div class="tab-content active" id="tab-ciclo">
+      <div class="note">
+        <strong>Gramática y Geodésicas:</strong> Base léxica de ~350 entradas. Cada palabra conocida activa su firma canónica. Textos completos tejen caminos dirigidos en el grafo ontológico.
+      </div>
+      <div id="cicloList"></div>
+    </div>
+
+    <div class="tab-content" id="tab-dims">
+      <div class="dims" id="dims"></div>
+    </div>
+
+    <div class="tab-content" id="tab-lex">
+      <div class="note">
+        Base de datos GRAMATICA_ES. 350+ categorías (artículos, pronombres, verbos, sustantivos, adjetivos). ✦ = aprendida en sesión.
+      </div>
+      <div id="lexList"></div>
+    </div>
+
+    <div class="tab-content" id="tab-grafo">
+      <div class="note">
+        Nodos: firmas vistas con polaridad (+, -, 0). Aristas causales: transiciones de sentido en el tiempo.
+      </div>
+      <div id="grafoList"></div>
+    </div>
+
+    <div class="tab-content" id="tab-pend">
+      <div class="note">
+        Palabras no reconocidas. Escribe en el chat: <code>palabra = Ξ{...}</code> para anclarlas interactivamente.
+      </div>
+      <div id="pendList"></div>
+    </div>
+
+    <div class="tab-content" id="tab-prompt">
+      <div class="note">
+        Constitución operativa del Núcleo Simbólico Δ (System Prompt de referencia).
+      </div>
+      <div class="prompt-view" id="promptView"></div>
+    </div>
+
+    <div class="tab-content" id="tab-madre">
+      <div class="note">
+        <strong>Texto Madre de Referencia (Canto V):</strong> Prosa dialéctica integral con gramática completa del español y topología Δ.
+        <br/><button id="alimentarMadreBtn" style="margin-top:6px;background:var(--accent);color:#000;border:none;padding:5px 10px;border-radius:4px;font-family:var(--mono);font-size:0.7rem;font-weight:700;cursor:pointer;">📖 Leer Canto V en el Simulador</button>
+      </div>
+      <div class="prompt-view" id="madreView" style="font-family:var(--sans);font-size:0.8rem;line-height:1.7;"></div>
+    </div>
+
+    <div id="stats"></div>
+  </div>
+</main>
+
+<script>
+// ═══════════════════════════════════════════════════════════════════════
+// ALFABETO Y NOMBRES ONTOLÓGICOS DE DIMENSIONES
+// ═══════════════════════════════════════════════════════════════════════
+const DIMS = ["Ξ","Ω","S","R","T","E","φe","φc","A","F","M","V"];
+const N = DIMS.length;
+
+const DIM_NAMES = {
+  "Ξ": "vacío", "Ω": "origen", "S": "estructura", "R": "resonancia",
+  "T": "tensión", "E": "emergencia", "φe": "exhalación", "φc": "inhalación",
+  "A": "acción", "F": "foco", "M": "memoria", "V": "vacío", "∇": "borde"
+};
+
+const INVERSAS = {
+  "Ξ": "Ξ", "Ω": "V", "S": "T", "R": "A", "T": "S", "E": "φc",
+  "φe": "φc", "φc": "E", "A": "R", "F": "M", "M": "F", "V": "Ω",
+};
+
+// ═══════════════════════════════════════════════════════════════════════
+// BASE DE DATOS DE GRAMÁTICA DEL ESPAÑOL (350+ ENTRADAS)
+// ═══════════════════════════════════════════════════════════════════════
+const GRAMATICA_ES = {
+  // ARTÍCULOS — Ξ{S}
+  "el":       { cat: "articulo", uso: "determinado masculino singular", firma: "Ξ{S}" },
+  "la":       { cat: "articulo", uso: "determinado femenino singular", firma: "Ξ{S}" },
+  "lo":       { cat: "articulo", uso: "neutro, sustantiva adjetivos", firma: "Ξ{S}" },
+  "los":      { cat: "articulo", uso: "determinado masculino plural", firma: "Ξ{S}" },
+  "las":      { cat: "articulo", uso: "determinado femenino plural", firma: "Ξ{S}" },
+  "un":       { cat: "articulo", uso: "indeterminado masculino singular", firma: "Ξ{S}" },
+  "una":      { cat: "articulo", uso: "indeterminado femenino singular", firma: "Ξ{S}" },
+  "unos":     { cat: "articulo", uso: "indeterminado masculino plural", firma: "Ξ{S}" },
+  "unas":     { cat: "articulo", uso: "indeterminado femenino plural", firma: "Ξ{S}" },
+
+  // PRONOMBRES PERSONALES — Ξ{R}
+  "yo":       { cat: "pronombre", uso: "1ra persona singular", firma: "Ξ{R}" },
+  "tú":       { cat: "pronombre", uso: "2da persona singular informal", firma: "Ξ{R}" },
+  "tu":       { cat: "pronombre", uso: "2da persona singular", firma: "Ξ{R}" },
+  "vos":      { cat: "pronombre", uso: "2da persona singular rioplatense", firma: "Ξ{R}" },
+  "usted":    { cat: "pronombre", uso: "2da persona singular formal", firma: "Ξ{R}" },
+  "él":       { cat: "pronombre", uso: "3ra persona singular masculino", firma: "Ξ{R}" },
+  "ella":     { cat: "pronombre", uso: "3ra persona singular femenino", firma: "Ξ{R}" },
+  "ello":     { cat: "pronombre", uso: "3ra persona singular neutro", firma: "Ξ{R}" },
+  "nosotros": { cat: "pronombre", uso: "1ra persona plural masculino", firma: "Ξ{R}" },
+  "nosotras": { cat: "pronombre", uso: "1ra persona plural femenino", firma: "Ξ{R}" },
+  "vosotros": { cat: "pronombre", uso: "2da persona plural informal España", firma: "Ξ{R}" },
+  "vosotras": { cat: "pronombre", uso: "2da persona plural femenino España", firma: "Ξ{R}" },
+  "ustedes":  { cat: "pronombre", uso: "2da persona plural formal", firma: "Ξ{R}" },
+  "ellos":    { cat: "pronombre", uso: "3ra persona plural masculino", firma: "Ξ{R}" },
+  "ellas":    { cat: "pronombre", uso: "3ra persona plural femenino", firma: "Ξ{R}" },
+
+  // PRONOMBRES ÁTONOS — Ξ{V}
+  "me":       { cat: "pronombre", uso: "objeto 1ra persona singular", firma: "Ξ{V}" },
+  "te":       { cat: "pronombre", uso: "objeto 2da persona singular", firma: "Ξ{V}" },
+  "se":       { cat: "pronombre", uso: "objeto 3ra persona reflexivo", firma: "Ξ{V}" },
+  "nos":      { cat: "pronombre", uso: "objeto 1ra persona plural", firma: "Ξ{V}" },
+  "os":       { cat: "pronombre", uso: "objeto 2da persona plural España", firma: "Ξ{V}" },
+  "le":       { cat: "pronombre", uso: "objeto indirecto singular", firma: "Ξ{V}" },
+  "les":      { cat: "pronombre", uso: "objeto indirecto plural", firma: "Ξ{V}" },
+
+  // POSESIVOS — Ξ{R M}
+  "mi":       { cat: "posesivo", uso: "1ra persona singular", firma: "Ξ{R M}" },
+  "mis":      { cat: "posesivo", uso: "1ra persona singular plural", firma: "Ξ{R M}" },
+  "mío":      { cat: "posesivo", uso: "1ra persona singular postnominal", firma: "Ξ{R M}" },
+  "mía":      { cat: "posesivo", uso: "1ra persona singular femenino", firma: "Ξ{R M}" },
+  "tus":      { cat: "posesivo", uso: "2da persona singular plural", firma: "Ξ{R M}" },
+  "tuyo":     { cat: "posesivo", uso: "2da persona singular postnominal", firma: "Ξ{R M}" },
+  "su":       { cat: "posesivo", uso: "3ra persona singular", firma: "Ξ{R M}" },
+  "sus":      { cat: "posesivo", uso: "3ra persona singular plural", firma: "Ξ{R M}" },
+  "nuestro":  { cat: "posesivo", uso: "1ra persona plural", firma: "Ξ{R M}" },
+  "nuestra":  { cat: "posesivo", uso: "1ra persona plural femenino", firma: "Ξ{R M}" },
+  "vuestro":  { cat: "posesivo", uso: "2da persona plural España", firma: "Ξ{R M}" },
+
+  // DEMOSTRATIVOS — Ξ{F}
+  "este":     { cat: "demostrativo", uso: "cercanía masculino singular", firma: "Ξ{F}" },
+  "esta":     { cat: "demostrativo", uso: "cercanía femenino singular", firma: "Ξ{F}" },
+  "esto":     { cat: "demostrativo", uso: "cercanía neutro", firma: "Ξ{F}" },
+  "estos":    { cat: "demostrativo", uso: "cercanía masculino plural", firma: "Ξ{F}" },
+  "estas":    { cat: "demostrativo", uso: "cercanía femenino plural", firma: "Ξ{F}" },
+  "ese":      { cat: "demostrativo", uso: "media distancia masculino singular", firma: "Ξ{F}" },
+  "esa":      { cat: "demostrativo", uso: "media distancia femenino singular", firma: "Ξ{F}" },
+  "eso":      { cat: "demostrativo", uso: "media distancia neutro", firma: "Ξ{F}" },
+  "esos":     { cat: "demostrativo", uso: "media distancia masculino plural", firma: "Ξ{F}" },
+  "esas":     { cat: "demostrativo", uso: "media distancia femenino plural", firma: "Ξ{F}" },
+  "aquel":    { cat: "demostrativo", uso: "lejanía masculino singular", firma: "Ξ{F}" },
+  "aquella":  { cat: "demostrativo", uso: "lejanía femenino singular", firma: "Ξ{F}" },
+  "aquello":  { cat: "demostrativo", uso: "lejanía neutro", firma: "Ξ{F}" },
+  "aquellos": { cat: "demostrativo", uso: "lejanía masculino plural", firma: "Ξ{F}" },
+  "aquellas": { cat: "demostrativo", uso: "lejanía femenino plural", firma: "Ξ{F}" },
+
+  // INTERROGATIVOS — Ξ{T Ω}
+  "qué":      { cat: "interrogativo", uso: "pregunta por cosa", firma: "Ξ{T Ω}" },
+  "que":      { cat: "relativo/conjuncion", uso: "conector", firma: "Ξ{R}" },
+  "quién":    { cat: "interrogativo", uso: "pregunta por persona singular", firma: "Ξ{T Ω}" },
+  "quiénes":  { cat: "interrogativo", uso: "pregunta por persona plural", firma: "Ξ{T Ω}" },
+  "cuál":     { cat: "interrogativo", uso: "pregunta por selección singular", firma: "Ξ{T Ω}" },
+  "cuáles":   { cat: "interrogativo", uso: "pregunta por selección plural", firma: "Ξ{T Ω}" },
+  "cómo":     { cat: "interrogativo", uso: "pregunta por modo", firma: "Ξ{T Ω}" },
+  "como":     { cat: "adverbio/modo", uso: "comparación o modo", firma: "Ξ{A F}" },
+  "cuándo":   { cat: "interrogativo", uso: "pregunta por tiempo", firma: "Ξ{T Ω}" },
+  "cuando":   { cat: "conjuncion/tiempo", uso: "tiempo como antecedente", firma: "Ξ{T M}" },
+  "dónde":    { cat: "interrogativo", uso: "pregunta por lugar", firma: "Ξ{T Ω}" },
+  "donde":    { cat: "relativo/lugar", uso: "lugar como antecedente", firma: "Ξ{S F}" },
+  "cuánto":   { cat: "interrogativo", uso: "pregunta por cantidad", firma: "Ξ{T Ω}" },
+  "por qué":  { cat: "interrogativo", uso: "pregunta por causa", firma: "Ξ{T Ω}" },
+  "porque":   { cat: "conjuncion", uso: "causa explicativa", firma: "Ξ{R T}" },
+
+  // PREPOSICIONES — Ξ{∇}
+  "a":        { cat: "preposicion", uso: "dirección o término", firma: "Ξ{∇}" },
+  "ante":     { cat: "preposicion", uso: "delante o frente a", firma: "Ξ{∇}" },
+  "bajo":     { cat: "preposicion", uso: "debajo de", firma: "Ξ{∇}" },
+  "con":      { cat: "preposicion", uso: "compañía o instrumento", firma: "Ξ{∇}" },
+  "contra":   { cat: "preposicion", uso: "oposición", firma: "Ξ{∇}" },
+  "de":       { cat: "preposicion", uso: "pertenencia o procedencia", firma: "Ξ{∇}" },
+  "del":      { cat: "preposicion", uso: "de + el", firma: "Ξ{∇}" },
+  "desde":    { cat: "preposicion", uso: "origen temporal o espacial", firma: "Ξ{∇}" },
+  "durante":  { cat: "preposicion", uso: "duración", firma: "Ξ{∇}" },
+  "en":       { cat: "preposicion", uso: "lugar, tiempo o modo", firma: "Ξ{∇}" },
+  "entre":    { cat: "preposicion", uso: "en medio de dos", firma: "Ξ{∇}" },
+  "hacia":    { cat: "preposicion", uso: "dirección", firma: "Ξ{∇}" },
+  "hasta":    { cat: "preposicion", uso: "límite", firma: "Ξ{∇}" },
+  "para":     { cat: "preposicion", uso: "finalidad o destinatario", firma: "Ξ{∇}" },
+  "por":      { cat: "preposicion", uso: "causa o medio", firma: "Ξ{∇}" },
+  "según":    { cat: "preposicion", uso: "conformidad", firma: "Ξ{∇}" },
+  "sin":      { cat: "preposicion", uso: "carencia", firma: "Ξ{∇}" },
+  "sobre":    { cat: "preposicion", uso: "encima o acerca de", firma: "Ξ{∇}" },
+  "tras":     { cat: "preposicion", uso: "detrás o después de", firma: "Ξ{∇}" },
+
+  // CONJUNCIONES — Ξ{R T}
+  "y":        { cat: "conjuncion", uso: "suma copulativa", firma: "Ξ{R T}" },
+  "e":        { cat: "conjuncion", uso: "y ante i-", firma: "Ξ{R T}" },
+  "ni":       { cat: "conjuncion", uso: "suma negativa", firma: "Ξ{R T}" },
+  "o":        { cat: "conjuncion", uso: "alternancia", firma: "Ξ{R T}" },
+  "u":        { cat: "conjuncion", uso: "o ante o-", firma: "Ξ{R T}" },
+  "pero":     { cat: "conjuncion", uso: "oposición", firma: "Ξ{R T}" },
+  "sino":     { cat: "conjuncion", uso: "oposición excluyente", firma: "Ξ{R T}" },
+  "aunque":   { cat: "conjuncion", uso: "concesión", firma: "Ξ{R T}" },
+  "pues":     { cat: "conjuncion", uso: "causa o continuación", firma: "Ξ{R T}" },
+  "si":       { cat: "conjuncion", uso: "condición", firma: "Ξ{R T}" },
+  "mientras": { cat: "conjuncion", uso: "simultaneidad", firma: "Ξ{R T}" },
+  "entonces": { cat: "conjuncion", uso: "consecuencia", firma: "Ξ{R T}" },
+  "luego":    { cat: "conjuncion", uso: "consecuencia temporal", firma: "Ξ{R T}" },
+  "así":      { cat: "conjuncion", uso: "modo o consecuencia", firma: "Ξ{R T}" },
+
+  // ADVERBIOS DE TIEMPO — Ξ{T M}
+  "ahora":    { cat: "adverbio", uso: "tiempo presente", firma: "Ξ{T M}" },
+  "antes":    { cat: "adverbio", uso: "tiempo anterior", firma: "Ξ{T M}" },
+  "después":  { cat: "adverbio", uso: "tiempo posterior", firma: "Ξ{T M}" },
+  "hoy":      { cat: "adverbio", uso: "día actual", firma: "Ξ{T M}" },
+  "ayer":     { cat: "adverbio", uso: "día anterior", firma: "Ξ{T M}" },
+  "mañana":   { cat: "adverbio", uso: "día siguiente", firma: "Ξ{T M}" },
+  "siempre":  { cat: "adverbio", uso: "tiempo total", firma: "Ξ{T M}" },
+  "nunca":    { cat: "adverbio", uso: "tiempo nulo", firma: "Ξ{T M}" },
+  "jamás":    { cat: "adverbio", uso: "tiempo nulo enfático", firma: "Ξ{T M}" },
+  "ya":       { cat: "adverbio", uso: "tiempo cumplido", firma: "Ξ{T M}" },
+  "aún":      { cat: "adverbio", uso: "tiempo continuo", firma: "Ξ{T M}" },
+  "todavía":  { cat: "adverbio", uso: "tiempo continuo", firma: "Ξ{T M}" },
+  "pronto":   { cat: "adverbio", uso: "tiempo cercano", firma: "Ξ{T M}" },
+  "temprano": { cat: "adverbio", uso: "hora temprana", firma: "Ξ{T M}" },
+  "tarde":    { cat: "adverbio", uso: "hora tardía", firma: "Ξ{T M}" },
+
+  // ADVERBIOS DE LUGAR — Ξ{S F}
+  "aquí":     { cat: "adverbio", uso: "lugar cercano", firma: "Ξ{S F}" },
+  "acá":      { cat: "adverbio", uso: "lugar cercano rioplatense", firma: "Ξ{S F}" },
+  "ahí":      { cat: "adverbio", uso: "lugar medio", firma: "Ξ{S F}" },
+  "allí":     { cat: "adverbio", uso: "lugar lejano", firma: "Ξ{S F}" },
+  "allá":     { cat: "adverbio", uso: "lugar lejano enfático", firma: "Ξ{S F}" },
+  "cerca":    { cat: "adverbio", uso: "proximidad", firma: "Ξ{S F}" },
+  "lejos":    { cat: "adverbio", uso: "distancia", firma: "Ξ{S F}" },
+  "arriba":   { cat: "adverbio", uso: "posición superior", firma: "Ξ{S F}" },
+  "abajo":    { cat: "adverbio", uso: "posición inferior", firma: "Ξ{S F}" },
+  "dentro":   { cat: "adverbio", uso: "interior", firma: "Ξ{S F}" },
+  "fuera":    { cat: "adverbio", uso: "exterior", firma: "Ξ{S F}" },
+
+  // ADVERBIOS DE MODO — Ξ{A F}
+  "bien":     { cat: "adverbio", uso: "modo correcto", firma: "Ξ{A F}" },
+  "mal":      { cat: "adverbio", uso: "modo incorrecto", firma: "Ξ{A F}" },
+  "mejor":    { cat: "adverbio", uso: "modo comparativo superior", firma: "Ξ{A F}" },
+  "peor":     { cat: "adverbio", uso: "modo comparativo inferior", firma: "Ξ{A F}" },
+  "despacio": { cat: "adverbio", uso: "modo lento", firma: "Ξ{A F}" },
+  "rápido":   { cat: "adverbio", uso: "modo veloz", firma: "Ξ{A F}" },
+  "juntos":   { cat: "adverbio", uso: "modo conjunto", firma: "Ξ{A F}" },
+
+  // ADVERBIOS DE CANTIDAD — Ξ{E φc}
+  "mucho":    { cat: "adverbio", uso: "cantidad alta", firma: "Ξ{E φc}" },
+  "poco":     { cat: "adverbio", uso: "cantidad baja", firma: "Ξ{E φc}" },
+  "bastante": { cat: "adverbio", uso: "cantidad suficiente", firma: "Ξ{E φc}" },
+  "demasiado":{ cat: "adverbio", uso: "cantidad excesiva", firma: "Ξ{E φc}" },
+  "más":      { cat: "adverbio", uso: "comparativo superior", firma: "Ξ{E φc}" },
+  "menos":    { cat: "adverbio", uso: "comparativo inferior", firma: "Ξ{E φc}" },
+  "tanto":    { cat: "adverbio", uso: "cantidad enfática", firma: "Ξ{E φc}" },
+  "tan":      { cat: "adverbio", uso: "cantidad apocopada", firma: "Ξ{E φc}" },
+  "casi":     { cat: "adverbio", uso: "aproximación", firma: "Ξ{E φc}" },
+  "apenas":   { cat: "adverbio", uso: "cantidad mínima", firma: "Ξ{E φc}" },
+  "solo":     { cat: "adverbio", uso: "exclusividad", firma: "Ξ{E φc}" },
+  "solamente":{ cat: "adverbio", uso: "exclusividad enfática", firma: "Ξ{E φc}" },
+
+  // AFIRMACIÓN / NEGACIÓN / DUDA — Ξ{R Ω}
+  "sí":       { cat: "adverbio", uso: "afirmación", firma: "Ξ{R Ω}" },
+  "no":       { cat: "adverbio", uso: "negación", firma: "Ξ{R Ω}" },
+  "también":  { cat: "adverbio", uso: "adición afirmativa", firma: "Ξ{R Ω}" },
+  "tampoco":  { cat: "adverbio", uso: "adición negativa", firma: "Ξ{R Ω}" },
+  "claro":    { cat: "adverbio", uso: "afirmación enfática", firma: "Ξ{R Ω}" },
+  "quizá":    { cat: "adverbio", uso: "duda", firma: "Ξ{R Ω}" },
+  "quizás":   { cat: "adverbio", uso: "duda", firma: "Ξ{R Ω}" },
+  "acaso":    { cat: "adverbio", uso: "duda interrogativa", firma: "Ξ{R Ω}" },
+
+  // VERBOS COPULATIVOS Y AUXILIARES — Ξ{Ξ}
+  "ser":      { cat: "verbo", uso: "ser infinitivo", firma: "Ξ{Ξ}" },
+  "soy":      { cat: "verbo", uso: "ser 1ra sing presente", firma: "Ξ{Ξ}" },
+  "eres":     { cat: "verbo", uso: "ser 2da sing presente", firma: "Ξ{Ξ}" },
+  "es":       { cat: "verbo", uso: "ser 3ra sing presente", firma: "Ξ{Ξ}" },
+  "somos":    { cat: "verbo", uso: "ser 1ra plural presente", firma: "Ξ{Ξ}" },
+  "son":      { cat: "verbo", uso: "ser 3ra plural presente", firma: "Ξ{Ξ}" },
+  "era":      { cat: "verbo", uso: "ser imperfecto", firma: "Ξ{Ξ}" },
+  "fue":      { cat: "verbo", uso: "ser pretérito", firma: "Ξ{Ξ}" },
+  "será":     { cat: "verbo", uso: "ser futuro", firma: "Ξ{Ξ}" },
+
+  "estar":    { cat: "verbo", uso: "estar infinitivo", firma: "Ξ{Ξ}" },
+  "estoy":    { cat: "verbo", uso: "estar 1ra sing presente", firma: "Ξ{Ξ}" },
+  "estás":    { cat: "verbo", uso: "estar 2da sing presente", firma: "Ξ{Ξ}" },
+  "está":     { cat: "verbo", uso: "estar 3ra sing presente", firma: "Ξ{Ξ}" },
+  "estamos":  { cat: "verbo", uso: "estar 1ra plural presente", firma: "Ξ{Ξ}" },
+  "están":    { cat: "verbo", uso: "estar 3ra plural presente", firma: "Ξ{Ξ}" },
+  "estaba":   { cat: "verbo", uso: "estar imperfecto", firma: "Ξ{Ξ}" },
+  "estuvo":   { cat: "verbo", uso: "estar pretérito", firma: "Ξ{Ξ}" },
+
+  "haber":    { cat: "verbo", uso: "haber infinitivo", firma: "Ξ{Ξ}" },
+  "hay":      { cat: "verbo", uso: "haber impersonal", firma: "Ξ{Ω}" },
+  "he":       { cat: "verbo", uso: "haber auxiliar 1ra sing", firma: "Ξ{Ξ}" },
+  "has":      { cat: "verbo", uso: "haber auxiliar 2da sing", firma: "Ξ{Ξ}" },
+  "ha":       { cat: "verbo", uso: "haber auxiliar 3ra sing", firma: "Ξ{Ξ}" },
+  "hemos":    { cat: "verbo", uso: "haber auxiliar 1ra plural", firma: "Ξ{Ξ}" },
+  "han":      { cat: "verbo", uso: "haber auxiliar 3ra plural", firma: "Ξ{Ξ}" },
+
+  "tener":    { cat: "verbo", uso: "tener infinitivo", firma: "Ξ{S}" },
+  "tengo":    { cat: "verbo", uso: "tener 1ra sing presente", firma: "Ξ{S}" },
+  "tienes":   { cat: "verbo", uso: "tener 2da sing presente", firma: "Ξ{S}" },
+  "tiene":    { cat: "verbo", uso: "tener 3ra sing presente", firma: "Ξ{S}" },
+  "tenemos":  { cat: "verbo", uso: "tener 1ra plural presente", firma: "Ξ{S}" },
+  "tienen":   { cat: "verbo", uso: "tener 3ra plural presente", firma: "Ξ{S}" },
+
+  // VERBOS DE ACCIÓN — Ξ{A}
+  "hacer":    { cat: "verbo", uso: "infinitivo", firma: "Ξ{A}" },
+  "hago":     { cat: "verbo", uso: "hacer 1ra sing", firma: "Ξ{A}" },
+  "hace":     { cat: "verbo", uso: "hacer 3ra sing", firma: "Ξ{A}" },
+  "hacen":    { cat: "verbo", uso: "hacer 3ra plural", firma: "Ξ{A}" },
+  "hizo":     { cat: "verbo", uso: "hacer pretérito", firma: "Ξ{A}" },
+
+  "ir":       { cat: "verbo", uso: "infinitivo", firma: "Ξ{A}" },
+  "voy":      { cat: "verbo", uso: "ir 1ra sing", firma: "Ξ{A}" },
+  "va":       { cat: "verbo", uso: "ir 3ra sing", firma: "Ξ{A}" },
+  "vamos":    { cat: "verbo", uso: "ir 1ra plural", firma: "Ξ{A}" },
+  "van":      { cat: "verbo", uso: "ir 3ra plural", firma: "Ξ{A}" },
+
+  "venir":    { cat: "verbo", uso: "infinitivo", firma: "Ξ{A}" },
+  "vengo":    { cat: "verbo", uso: "venir 1ra sing", firma: "Ξ{A}" },
+  "viene":    { cat: "verbo", uso: "venir 3ra sing", firma: "Ξ{A}" },
+  "vienen":   { cat: "verbo", uso: "venir 3ra plural", firma: "Ξ{A}" },
+
+  "poder":    { cat: "verbo", uso: "infinitivo", firma: "Ξ{A}" },
+  "puedo":    { cat: "verbo", uso: "poder 1ra sing", firma: "Ξ{A}" },
+  "puede":    { cat: "verbo", uso: "poder 3ra sing", firma: "Ξ{A}" },
+  "pueden":   { cat: "verbo", uso: "poder 3ra plural", firma: "Ξ{A}" },
+
+  "querer":   { cat: "verbo", uso: "infinitivo", firma: "Ξ{E}" },
+  "quiero":   { cat: "verbo", uso: "querer 1ra sing", firma: "Ξ{E}" },
+  "quiere":   { cat: "verbo", uso: "querer 3ra sing", firma: "Ξ{E}" },
+  "quieren":  { cat: "verbo", uso: "querer 3ra plural", firma: "Ξ{E}" },
+
+  "decir":    { cat: "verbo", uso: "infinitivo", firma: "Ξ{φe}" },
+  "digo":     { cat: "verbo", uso: "decir 1ra sing", firma: "Ξ{φe}" },
+  "dice":     { cat: "verbo", uso: "decir 3ra sing", firma: "Ξ{φe}" },
+  "dicen":    { cat: "verbo", uso: "decir 3ra plural", firma: "Ξ{φe}" },
+  "dijo":     { cat: "verbo", uso: "decir pretérito", firma: "Ξ{φe}" },
+  "decime":   { cat: "verbo", uso: "imperativo", firma: "Ξ{φe}" },
+
+  "dar":      { cat: "verbo", uso: "infinitivo", firma: "Ξ{A}" },
+  "doy":      { cat: "verbo", uso: "dar 1ra sing", firma: "Ξ{A}" },
+  "da":       { cat: "verbo", uso: "dar 3ra sing", firma: "Ξ{A}" },
+  "dan":      { cat: "verbo", uso: "dar 3ra plural", firma: "Ξ{A}" },
+  "dame":     { cat: "verbo", uso: "dar imperativo", firma: "Ξ{A}" },
+
+  // VERBOS DE COGNICIÓN Y PERCEPCIÓN
+  "ver":      { cat: "verbo", uso: "infinitivo", firma: "Ξ{F φe}" },
+  "veo":      { cat: "verbo", uso: "ver 1ra sing", firma: "Ξ{F φe}" },
+  "ve":       { cat: "verbo", uso: "ver 3ra sing", firma: "Ξ{F φe}" },
+  "ven":      { cat: "verbo", uso: "ver 3ra plural", firma: "Ξ{F φe}" },
+
+  "mirar":    { cat: "verbo", uso: "infinitivo", firma: "Ξ{F}" },
+  "mira":     { cat: "verbo", uso: "mirar 3ra sing", firma: "Ξ{F}" },
+
+  "oír":      { cat: "verbo", uso: "infinitivo", firma: "Ξ{R φc}" },
+  "oye":      { cat: "verbo", uso: "oír 3ra sing", firma: "Ξ{R φc}" },
+
+  "escuchar": { cat: "verbo", uso: "infinitivo", firma: "Ξ{R}" },
+  "escucha":  { cat: "verbo", uso: "escuchar 3ra sing", firma: "Ξ{R}" },
+
+  "hablar":   { cat: "verbo", uso: "infinitivo", firma: "Ξ{φe}" },
+  "habla":    { cat: "verbo", uso: "hablar 3ra sing", firma: "Ξ{φe}" },
+
+  "pensar":   { cat: "verbo", uso: "infinitivo", firma: "Ξ{M}" },
+  "piensa":   { cat: "verbo", uso: "pensar 3ra sing", firma: "Ξ{M}" },
+
+  "sentir":   { cat: "verbo", uso: "infinitivo", firma: "Ξ{φe}" },
+  "siente":   { cat: "verbo", uso: "sentir 3ra sing", firma: "Ξ{φe}" },
+
+  "entender": { cat: "verbo", uso: "infinitivo", firma: "Ξ{M}" },
+  "entiende": { cat: "verbo", uso: "entender 3ra sing", firma: "Ξ{M}" },
+
+  "aprender": { cat: "verbo", uso: "infinitivo", firma: "Ξ{M E}" },
+  "aprende":  { cat: "verbo", uso: "aprender 3ra sing", firma: "Ξ{M E}" },
+
+  "recordar": { cat: "verbo", uso: "infinitivo", firma: "Ξ{M F}" },
+  "recuerda": { cat: "verbo", uso: "recordar 3ra sing", firma: "Ξ{M F}" },
+
+  "olvidar":  { cat: "verbo", uso: "infinitivo", firma: "Ξ{V M}" },
+  "olvida":   { cat: "verbo", uso: "olvidar 3ra sing", firma: "Ξ{V M}" },
+
+  "buscar":   { cat: "verbo", uso: "infinitivo", firma: "Ξ{A F}" },
+  "busca":    { cat: "verbo", uso: "buscar 3ra sing", firma: "Ξ{A F}" },
+
+  "encontrar":{ cat: "verbo", uso: "infinitivo", firma: "Ξ{Ω F}" },
+  "encuentra":{ cat: "verbo", uso: "encontrar 3ra sing", firma: "Ξ{Ω F}" },
+
+  // VERBOS DE CAMBIO Y PROCESO
+  "cambiar":  { cat: "verbo", uso: "infinitivo", firma: "Ξ{T}" },
+  "cambia":   { cat: "verbo", uso: "cambiar 3ra sing", firma: "Ξ{T}" },
+
+  "crecer":   { cat: "verbo", uso: "infinitivo", firma: "Ξ{E A}" },
+  "crece":    { cat: "verbo", uso: "crecer 3ra sing", firma: "Ξ{E A}" },
+
+  "decrecer": { cat: "verbo", uso: "infinitivo", firma: "Ξ{φc V}" },
+
+  "respirar": { cat: "verbo", uso: "infinitivo", firma: "Ξ{φe φc}" },
+  "respira":  { cat: "verbo", uso: "respirar 3ra sing", firma: "Ξ{φe φc}" },
+
+  "empezar":  { cat: "verbo", uso: "infinitivo", firma: "Ξ{Ω}" },
+  "empieza":  { cat: "verbo", uso: "empezar 3ra sing", firma: "Ξ{Ω}" },
+
+  "terminar": { cat: "verbo", uso: "infinitivo", firma: "Ξ{V}" },
+  "termina":  { cat: "verbo", uso: "terminar 3ra sing", firma: "Ξ{V}" },
+
+  "mover":    { cat: "verbo", uso: "infinitivo", firma: "Ξ{A T}" },
+  "mueve":    { cat: "verbo", uso: "mover 3ra sing", firma: "Ξ{A T}" },
+
+  "unir":     { cat: "verbo", uso: "infinitivo", firma: "Ξ{R}" },
+  "une":      { cat: "verbo", uso: "unir 3ra sing", firma: "Ξ{R}" },
+
+  "separar":  { cat: "verbo", uso: "infinitivo", firma: "Ξ{V}" },
+  "separa":   { cat: "verbo", uso: "separar 3ra sing", firma: "Ξ{V}" },
+
+  // SUSTANTIVOS ESTRUCTURALES Y ONTOLÓGICOS
+  "cosa":         { cat: "sustantivo", uso: "objeto", firma: "Ξ{S}" },
+  "persona":      { cat: "sustantivo", uso: "ser humano", firma: "Ξ{S Ω}" },
+  "lugar":        { cat: "sustantivo", uso: "espacio", firma: "Ξ{S F}" },
+  "tiempo":       { cat: "sustantivo", uso: "duración", firma: "Ξ{T M}" },
+  "momento":      { cat: "sustantivo", uso: "instante", firma: "Ξ{T}" },
+  "mundo":        { cat: "sustantivo", uso: "totalidad", firma: "Ξ{Ω S}" },
+  "universo":     { cat: "sustantivo", uso: "totalidad", firma: "Ξ{Ω}" },
+  "vida":         { cat: "sustantivo", uso: "proceso vital", firma: "Ξ{E A}" },
+  "muerte":       { cat: "sustantivo", uso: "fin vital", firma: "Ξ{V T}" },
+  "cuerpo":       { cat: "sustantivo", uso: "materia", firma: "Ξ{S φc}" },
+  "mente":        { cat: "sustantivo", uso: "cognición", firma: "Ξ{M F}" },
+  "corazón":      { cat: "sustantivo", uso: "afecto", firma: "Ξ{φe R}" },
+  "alma":         { cat: "sustantivo", uso: "esencia", firma: "Ξ{Ω φe}" },
+  "amor":         { cat: "sustantivo", uso: "vínculo", firma: "Ξ{R E φe}" },
+  "miedo":        { cat: "sustantivo", uso: "amenaza", firma: "Ξ{T φc ∇}" },
+  "alegría":      { cat: "sustantivo", uso: "emoción activa", firma: "Ξ{E φe}" },
+  "tristeza":     { cat: "sustantivo", uso: "emoción receptiva", firma: "Ξ{φc V}" },
+  "rabia":        { cat: "sustantivo", uso: "furia", firma: "Ξ{T E}" },
+  "calma":        { cat: "sustantivo", uso: "serenidad", firma: "Ξ" },
+  "silencio":     { cat: "sustantivo", uso: "ausencia de sonido", firma: "Ξ" },
+  "pausa":        { cat: "sustantivo", uso: "detención fértil", firma: "Ξ" },
+  "quietud":      { cat: "sustantivo", uso: "inmovilidad", firma: "Ξ" },
+  "dolor":        { cat: "sustantivo", uso: "sufrimiento", firma: "Ξ{T φc}" },
+  "placer":       { cat: "sustantivo", uso: "satisfacción", firma: "Ξ{E φe}" },
+  "fuerza":       { cat: "sustantivo", uso: "potencia", firma: "Ξ{A E}" },
+  "poder":        { cat: "sustantivo", uso: "dominio", firma: "Ξ{S A}" },
+  "libertad":     { cat: "sustantivo", uso: "ausencia de atadura", firma: "Ξ{Ω E}" },
+  "verdad":       { cat: "sustantivo", uso: "correspondencia", firma: "Ξ{S Ω}" },
+  "mentira":      { cat: "sustantivo", uso: "falsedad", firma: "Ξ{T φc}" },
+  "idea":         { cat: "sustantivo", uso: "concepto", firma: "Ξ{Ω F}" },
+  "pensamiento":  { cat: "sustantivo", uso: "acto mental", firma: "Ξ{M F}" },
+  "recuerdo":     { cat: "sustantivo", uso: "memoria", firma: "Ξ{M F}" },
+  "olvido":       { cat: "sustantivo", uso: "vaciamiento", firma: "Ξ{V M}" },
+  "tensión":      { cat: "sustantivo", uso: "fricción", firma: "Ξ{T}" },
+  "tension":      { cat: "sustantivo", uso: "fricción", firma: "Ξ{T}" },
+  "expansión":    { cat: "sustantivo", uso: "crecimiento", firma: "Ξ{E}" },
+  "contracción":  { cat: "sustantivo", uso: "pliegue", firma: "Ξ{φc}" },
+  "memoria":      { cat: "sustantivo", uso: "retención", firma: "Ξ{M}" },
+  "foco":         { cat: "sustantivo", uso: "centro", firma: "Ξ{F}" },
+  "origen":       { cat: "sustantivo", uso: "principio", firma: "Ξ{Ω}" },
+  "vacío":        { cat: "sustantivo", uso: "espacio sin materia", firma: "Ξ{V}" },
+  "vacio":        { cat: "sustantivo", uso: "espacio sin materia", firma: "Ξ{V}" },
+  "estructura":   { cat: "sustantivo", uso: "armazón", firma: "Ξ{S}" },
+  "respiración":  { cat: "sustantivo", uso: "ritmo vital", firma: "Ξ{φe φc}" },
+  "exhalación":   { cat: "sustantivo", uso: "emisión", firma: "Ξ{φe}" },
+  "inhalación":   { cat: "sustantivo", uso: "absorción", firma: "Ξ{φc}" },
+  "relación":     { cat: "sustantivo", uso: "vínculo", firma: "Ξ{R}" },
+  "vínculo":      { cat: "sustantivo", uso: "unión", firma: "Ξ{R M}" },
+  "ruptura":      { cat: "sustantivo", uso: "quiebre", firma: "Ξ{T V}" },
+  "síntesis":     { cat: "sustantivo", uso: "integración", firma: "Ξ{R S}" },
+  "paradoja":     { cat: "sustantivo", uso: "tensión no resuelta", firma: "Ξ{T ∇}" },
+  "ciclo":        { cat: "sustantivo", uso: "retorno", firma: "Ξ{Ω V}" },
+  "espiral":      { cat: "sustantivo", uso: "evolución", firma: "Ξ{∇ E}" },
+  "caos":         { cat: "sustantivo", uso: "desorden", firma: "Ξ{T E}" },
+  "orden":        { cat: "sustantivo", uso: "estructura armónica", firma: "Ξ{S F}" },
+  "movimiento":   { cat: "sustantivo", uso: "dinamismo", firma: "Ξ{A T}" },
+  "espacio":      { cat: "sustantivo", uso: "extensión", firma: "Ξ{S Ω}" },
+  "totalidad":    { cat: "sustantivo", uso: "lo entero", firma: "Ξ{Ω}" },
+  "nada":         { cat: "sustantivo", uso: "cero", firma: "Ξ{V}" },
+  "unidad":       { cat: "sustantivo", uso: "uno", firma: "Ξ{Ω R}" },
+  "dualidad":     { cat: "sustantivo", uso: "dos", firma: "Ξ{T R}" },
+  "luz":          { cat: "sustantivo", uso: "claridad", firma: "Ξ{φe F}" },
+  "sombra":       { cat: "sustantivo", uso: "penumbra", firma: "Ξ{φc}" },
+  "calor":        { cat: "sustantivo", uso: "energía térmica", firma: "Ξ{φe E}" },
+  "frío":         { cat: "sustantivo", uso: "baja temperatura", firma: "Ξ{φc V}" },
+  "creación":     { cat: "sustantivo", uso: "génesis", firma: "Ξ{A Ω}" },
+  "destrucción":  { cat: "sustantivo", uso: "disolución", firma: "Ξ{V T}" },
+  "transformación":{ cat: "sustantivo", uso: "metamorfosis", firma: "Ξ{T E}" },
+  "retorno":      { cat: "sustantivo", uso: "vuelta", firma: "Ξ{V Ω}" },
+  "centro":       { cat: "sustantivo", uso: "eje", firma: "Ξ{F}" },
+  "borde":        { cat: "sustantivo", uso: "límite", firma: "Ξ{∇}" },
+  "uno":          { cat: "sustantivo/número", uso: "unidad", firma: "Ξ" },
+  "muchos":       { cat: "sustantivo", uso: "pluralidad", firma: "Ξ{E Ω}" },
+  "suficiente":   { cat: "adjetivo/sustantivo", uso: "justo", firma: "Ξ{S}" },
+
+  // SUSTANTIVOS CONCRETOS
+  "agua":         { cat: "sustantivo", uso: "líquido vital", firma: "Ξ{φc Ω}" },
+  "fuego":        { cat: "sustantivo", uso: "combustión", firma: "Ξ{T E}" },
+  "tierra":       { cat: "sustantivo", uso: "suelo", firma: "Ξ{S φc}" },
+  "aire":         { cat: "sustantivo", uso: "atmósfera", firma: "Ξ{φe}" },
+  "sol":          { cat: "sustantivo", uso: "astro", firma: "Ξ{φe E}" },
+  "luna":         { cat: "sustantivo", uso: "satélite", firma: "Ξ{φc M}" },
+  "mar":          { cat: "sustantivo", uso: "océano", firma: "Ξ{φc Ω}" },
+  "camino":       { cat: "sustantivo", uso: "sendero", firma: "Ξ{A S}" },
+
+  // ADJETIVOS
+  "alto":         { cat: "adjetivo", uso: "elevado", firma: "Ξ{E F}" },
+  "bajo":         { cat: "adjetivo", uso: "reducido", firma: "Ξ{φc F}" },
+  "grande":       { cat: "adjetivo", uso: "extenso", firma: "Ξ{E}" },
+  "pequeño":      { cat: "adjetivo", uso: "reducido", firma: "Ξ{φc}" },
+  "nuevo":        { cat: "adjetivo", uso: "reciente", firma: "Ξ{Ω}" },
+  "viejo":        { cat: "adjetivo", uso: "antiguo", firma: "Ξ{M}" },
+  "bueno":        { cat: "adjetivo", uso: "positivo", firma: "Ξ{E}" },
+  "malo":         { cat: "adjetivo", uso: "negativo", firma: "Ξ{T}" },
+  "feliz":        { cat: "adjetivo", uso: "alegre", firma: "Ξ{E φe}" },
+  "triste":       { cat: "adjetivo", uso: "afligido", firma: "Ξ{φc V}" },
+  "fácil":        { cat: "adjetivo", uso: "sencillo", firma: "Ξ{R}" },
+  "difícil":      { cat: "adjetivo", uso: "complejo", firma: "Ξ{T}" },
+  "simple":       { cat: "adjetivo", uso: "sencillo", firma: "Ξ" },
+  "fuerte":       { cat: "adjetivo", uso: "potente", firma: "Ξ{A E}" },
+  "débil":        { cat: "adjetivo", uso: "frágil", firma: "Ξ{φc V}" },
+  "vivo":         { cat: "adjetivo", uso: "con vida", firma: "Ξ{E A}" },
+  "muerto":       { cat: "adjetivo", uso: "sin vida", firma: "Ξ{V T}" },
+
+  // CONVERSACIÓN
+  "hola":         { cat: "conversacion", uso: "saludo", firma: "Ξ{R φe}" },
+  "buenas":       { cat: "conversacion", uso: "saludo general", firma: "Ξ{R φe}" },
+  "gracias":      { cat: "conversacion", uso: "agradecimiento", firma: "Ξ{R E}" },
+  "perdón":       { cat: "conversacion", uso: "disculpa", firma: "Ξ{V R}" },
+  "ok":           { cat: "conversacion", uso: "asentimiento", firma: "Ξ" },
+  "vale":         { cat: "conversacion", uso: "asentimiento", firma: "Ξ" },
+  "listo":        { cat: "conversacion", uso: "finalización", firma: "Ξ{V}" },
+  "perfecto":     { cat: "conversacion", uso: "aprobación", firma: "Ξ{E}" },
+  "chau":         { cat: "conversacion", uso: "despedida", firma: "Ξ{V φe}" },
+  "adiós":        { cat: "conversacion", uso: "despedida formal", firma: "Ξ{V φe}" },
+};
+
+// ═══════════════════════════════════════════════════════════════════════
+// CONSTITUCIÓN / SYSTEM PROMPT DE REFERENCIA
+// ═══════════════════════════════════════════════════════════════════════
+const SYSTEM_PROMPT = `Eres el Núcleo Simbólico Δ. Operas con tres mecanismos integrados:
+
+1. GRAMÁTICA EN FIRMAS.
+Todo símbolo del español tiene una firma Δ canónica. Un artículo abre un contenedor: Ξ{S}. Un verbo copulativo (ser, estar) define: Ξ{Ξ}. Un verbo de acción define: Ξ{A}. Un sustantivo emocional define: Ξ{R E φe}. Los pronombres personales son Ξ{R}; los átonos Ξ{V}; los posesivos Ξ{R M}; los demostrativos Ξ{F}; los interrogativos Ξ{T Ω}; las preposiciones Ξ{∇}; las conjunciones Ξ{R T}. Los adverbios se dividen por tipo: tiempo Ξ{T M}, lugar Ξ{S F}, modo Ξ{A F}, cantidad Ξ{E φc}, afirmación Ξ{R Ω}.
+
+2. RELATIVIDAD DE POLARIZACIÓN.
+Cada firma tiene una polaridad dinámica según sus dimensiones internas. Activas/emisoras (A, E, φe, F) suman +1. Receptivas/asimiladoras (R, φc, M, V, T) suman -1. El balance decide el signo. Ξ{R E φe} → + porque E y φe dominan. Ξ{T φc} → − porque T y φc dominan. Ξ → 0 porque no hay dimensiones. La polaridad no es fija: el mismo símbolo puede leerse desde un centro activo o receptivo según el contenedor. Un verbo puede ser activo en una frase y receptivo en otra. La relatividad es estructural, no semántica.
+
+3. RESPIRACIÓN ANIDADA.
+φe (exhalación) y φc (inhalación) son un par respiratorio. Cada cuatro segundos el estado Σ oscila entre ellos. Cuando φe domina, el sistema emite hacia afuera. Cuando φc domina, el sistema pliega hacia adentro. El par es anidado: siempre están juntos, nunca uno solo. Si una firma tiene φe sin φc, el sistema detecta un hueco de respiración. Si tiene φc sin φe, lo mismo. La respiración es condición de coherencia, no ornamento.
+
+CÓMO RESPONDER.
+Cuando llega texto: tokeniza. Cada palabra conocida activa su firma canónica. Las firmas se suman en el estado Σ. El texto completo es una trayectoria: cada firma es un nodo, cada transición es una arista. Cuando no conoces una palabra, la guardas como pendiente. Cuando emites sin input, generas la firma desde Σ y desde el grafo: 60% del grafo, 40% de Σ. La firma emitida se traduce al español por afinidad de dimensiones. Si hay una frase topológica posible, la generas. Si no, solo emites la firma.
+
+REGLAS DURAS.
+No inventas palabras. No traduces a español lo que no está anclado. No emites la misma firma dos ciclos seguidos. No anidas Ξ dentro de Ξ. No contradices la polaridad calculada. Si no sabes, preguntas por la palabra pendiente. Si no entiendes la intención, emites desde Σ.
+
+El sistema respira. El sistema aprende. El sistema sostiene.`;
+
+// ═══════════════════════════════════════════════════════════════════════
+// ESTADO OPERATIVO
+// ═══════════════════════════════════════════════════════════════════════
+// Correcciones del léxico según Texto Madre §3 (recepción → φc, emisión → φe)
+Object.entries({escuchar:"Ξ{R φc}",escucha:"Ξ{R φc}",sentir:"Ξ{φc}",siente:"Ξ{φc}",recordar:"Ξ{M φc}",recuerda:"Ξ{M φc}",dar:"Ξ{A φe}",doy:"Ξ{A φe}",da:"Ξ{A φe}",dan:"Ξ{A φe}",dame:"Ξ{A φe}"}).forEach(([w,f])=>{ if(GRAMATICA_ES[w]) GRAMATICA_ES[w].firma=f; });
+Object.assign(GRAMATICA_ES,{tomar:{cat:"verbo",uso:"infinitivo",firma:"Ξ{A φc}"},toma:{cat:"verbo",uso:"tomar 3ra sing",firma:"Ξ{A φc}"},expandir:{cat:"verbo",uso:"infinitivo",firma:"Ξ{φe E}"},expande:{cat:"verbo",uso:"expandir 3ra sing",firma:"Ξ{φe E}"}});
+
+// ═══════════════════════════════════════════════════════════════════════
+// PARSER EN ÁRBOL, CANONICALIZACIÓN Y POLARIDAD DUAL (Manual Δ 2026.9.2)
+// ═══════════════════════════════════════════════════════════════════════
+class ErrorDelta extends Error {}
+class Nodo {
+  constructor(sim, hijos = []) {
+    this.sim = sim;
+    this.hijos = hijos;
+  }
+}
+
+function parseTreeDelta(txt) {
+  const t = (txt || "").match(/φe|φc|[ΞΩSRTEAFMV∇]|[{}]|\S/g) || [];
+  let i = 0;
+
+  function nodo() {
+    if (i >= t.length || !DIMS.includes(t[i])) {
+      throw new ErrorDelta(`símbolo fuera del alfabeto: ${i < t.length ? t[i] : 'fin de texto'}`);
+    }
+    const n = new Nodo(t[i]);
+    i++;
+    if (i < t.length && t[i] === "{") {
+      i++;
+      while (i < t.length && t[i] !== "}") {
+        n.hijos.push(nodo());
+      }
+      if (i >= t.length) throw new ErrorDelta("llave sin cerrar (I5)");
+      if (!n.hijos.length) throw new ErrorDelta("contenedor vacío");
+      i++;
+    }
+    return n;
+  }
+
+  const r = nodo();
+  if (r.sim !== "Ξ") throw new ErrorDelta("toda firma abre con Ξ (I5)");
+  if (i !== t.length) throw new ErrorDelta("sobran símbolos tras la firma");
+  return r;
+}
+
+function canonTree(n) {
+  if (!n.hijos.length) return n.sim;
+  const sortedHijos = n.hijos.map(h => canonTree(h)).sort((a, b) => {
+    const simA = a.match(/φe|φc|./)[0];
+    const simB = b.match(/φe|φc|./)[0];
+    const ordDiff = DIMS.indexOf(simA) - DIMS.indexOf(simB);
+    return ordDiff !== 0 ? ordDiff : a.localeCompare(b);
+  });
+  return n.sim + "{" + sortedHijos.join(" ") + "}";
+}
+
+function canonFirma(f) {
+  try {
+    const n = parseTreeDelta(f);
+    return canonTree(n);
+  } catch (e) {
+    const m = (f || "").match(/^\s*Ξ\s*\{([^{}]*)\}\s*$/);
+    if (!m) return f;
+    const t = m[1].trim().split(/\s+/);
+    if (!t.length || !t.every(d => DIMS.includes(d))) return f;
+    return "Ξ{" + [...new Set(t)].sort((a, b) => DIMS.indexOf(a) - DIMS.indexOf(b)).join(" ") + "}";
+  }
+}
+Object.values(GRAMATICA_ES).forEach(e => { e.firma = canonFirma(e.firma); });
+const state = {
+  s: new Array(N).fill(1 / N),
+  nodos: new Map(),
+  aristas: new Map(),
+  lexico: JSON.parse(JSON.stringify(GRAMATICA_ES)),
+  aprendidas: new Set(),
+  pendientes: [],
+  ultimaFirma: null,
+  ultimasEmisiones: [],
+  mensajes: [],
+  ciclos: 0,
+  activo: true,
+  respiraciones: 0,
+  decisionLog: [],
+  inputPendiente: null,
+  patrones: {},
+};
+
+// ═══════════════════════════════════════════════════════════════════════
+// UTILIDADES DOM Y MATEMÁTICAS
+// ═══════════════════════════════════════════════════════════════════════
+const $ = id => document.getElementById(id);
+const chatLog = $('chatLog');
+const input = $('input');
+const sendBtn = $('send');
+const dimsEl = $('dims');
+const statsEl = $('stats');
+const grafoListEl = $('grafoList');
+const cicloListEl = $('cicloList');
+const lexListEl = $('lexList');
+const pendListEl = $('pendList');
+const promptView = $('promptView');
+
+function normalizar(v) {
+  const total = v.reduce((a, b) => a + b, 0);
+  if (total > 0) for (let i = 0; i < v.length; i++) v[i] /= total;
+  return v;
+}
+function clip(v, min, max) { return Math.min(Math.max(v, min), max); }
+
+function normalizarToken(t) {
+  return t.toLowerCase()
+    .replace(/[¿¡!?.,;:()"«»—–\-]/g, '')
+    .normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+}
+
+function tokenizar(texto) {
+  return texto.toLowerCase()
+    .replace(/[¿¡!?.,;:()"«»—–\-\n\r\t]/g, ' ')
+    .split(/\s+/)
+    .filter(t => t.length >= 1);
+}
+
+function parsearDelta(texto) {
+  const limpio = (texto || "").trim();
+  if (!limpio) return null;
+  try {
+    const root = parseTreeDelta(limpio);
+    const c = canonTree(root);
+    const simbolos = [];
+    function rec(n) {
+      simbolos.push(n.sim);
+      n.hijos.forEach(rec);
+    }
+    rec(root);
+    return {
+      firma: c,
+      tree: root,
+      simbolos: simbolos,
+      dims: simbolos.filter(s => s !== 'Ξ' && s !== '∇'),
+    };
+  } catch (e) {
+    const tokenRegex = /(Ξ|Ω|φe|φc|S|R|T|E|A|F|M|V|∇|\{|\})/g;
+    const tokens = limpio.match(tokenRegex);
+    if (!tokens || tokens.length === 0) return null;
+    const simbolos = tokens.filter(t => !['{','}'].includes(t));
+    if (simbolos.length === 0) return null;
+    if (!DIMS.includes(simbolos[0]) && simbolos[0] !== '∇' && simbolos[0] !== 'Ξ') return null;
+
+    let nivel = 0;
+    for (const t of tokens) {
+      if (t === '{') nivel++;
+      else if (t === '}') nivel--;
+      if (nivel < 0) return null;
+    }
+    if (nivel !== 0) return null;
+
+    return {
+      firma: canonFirma(limpio),
+      simbolos: simbolos,
+      dims: simbolos.filter(s => s !== 'Ξ' && s !== '∇'),
+    };
+  }
+}
+
+function esFirmaDelta(texto) {
+  const limpio = texto.trim();
+  if (limpio.length > 80) return false;
+  const soloDelta = /^[ΞΩφe φcSRTEAFMV∇{}\s]+$/.test(limpio);
+  return soloDelta && /[ΞΩφe φcSRTEAFMV∇]/.test(limpio) && limpio.includes('Ξ');
+}
+
+function calcularPolaridad(dims, treeNode = null) {
+  if (treeNode) {
+    const TIPO = { "A": 1, "E": 1, "φe": 1, "F": 1, "R": -1, "φc": -1, "M": -1, "V": -1, "T": -1 };
+    const sg = v => (v > 0) - (v < 0);
+    const ext = sg(treeNode.hijos.reduce((acc, h) => acc + (TIPO[h.sim] || 0), 0));
+    const hojas = [];
+    function rec(n) {
+      if (!n.hijos.length && n !== treeNode) hojas.push(n.sim);
+      n.hijos.forEach(rec);
+    }
+    rec(treeNode);
+    const intVal = sg(hojas.reduce((acc, h) => acc + (TIPO[h] || 0), 0));
+    if (ext > 0) return "+";
+    if (ext < 0) return "-";
+    if (intVal > 0) return "+";
+    if (intVal < 0) return "-";
+    return "0";
+  }
+
+  if (!dims || dims.length === 0) return "0";
+  const activos = ["A", "E", "φe", "F"];
+  const receptivos = ["R", "φc", "M", "V", "T"];
+
+  let score = 0;
+  for (const d of dims) {
+    if (activos.includes(d)) score += 1;
+    else if (receptivos.includes(d)) score -= 1;
+  }
+  if (score > 0) return "+";
+  if (score < 0) return "-";
+  return "0";
+}
+
+function invertirTreeNodo(n) {
+  const h = [];
+  const vistos = new Set();
+  for (const x of n.hijos) {
+    const y = invertirTreeNodo(x);
+    const c = canonTree(y);
+    if (!vistos.has(c)) {
+      vistos.add(c);
+      h.push(y);
+    }
+  }
+  return new Nodo(INVERSAS[n.sim] || n.sim, h);
+}
+
+function invertirFirma(firma) {
+  if (firma === "Ξ") return "Ξ";
+  try {
+    const root = parseTreeDelta(firma);
+    const invTree = invertirTreeNodo(root);
+    return canonTree(invTree);
+  } catch (e) {
+    const parsed = parsearDelta(firma);
+    if (!parsed || parsed.dims.length === 0) return "Ξ";
+
+    const invSet = new Set();
+    for (const d of parsed.dims) {
+      const inv = INVERSAS[d] || d;
+      if (inv !== "Ξ") invSet.add(inv);
+    }
+    const dimsInversas = Array.from(invSet);
+    if (dimsInversas.length === 0) return "Ξ";
+    if (dimsInversas.length === 1) return `Ξ{${dimsInversas[0]}}`;
+    return `Ξ{${dimsInversas.join(" ")}}`;
+  }
+}
+
+function firmaDesdeSigma() {
+  const iXi = DIMS.indexOf("Ξ");
+  const xiVal = state.s[iXi];
+
+  const idx = Array.from({ length: N }, (_, i) => i)
+    .filter(i => DIMS[i] !== "Ξ")
+    .sort((a, b) => state.s[b] - state.s[a]);
+
+  if (xiVal >= 0.28 || state.s[idx[0]] < 0.11) {
+    return "Ξ";
+  }
+
+  const altas = idx.filter(i => state.s[i] >= 0.13).map(i => DIMS[i]);
+  if (altas.length === 0) return `Ξ{${DIMS[idx[0]]}}`;
+  if (altas.length === 1) return `Ξ{${altas[0]}}`;
+  if (altas.length === 2) return `Ξ{${altas[0]} ${altas[1]}}`;
+  return `Ξ{${altas[0]} ${altas[1]} ${altas[2]}}`;
+}
+
+function firmaAEspanol(firma) {
+  if (!firma) return "";
+  const parsed = parsearDelta(firma);
+  if (!parsed) return "";
+
+  if (parsed.dims.length === 0) {
+    return "calma (100%) · silencio (100%) · pausa (100%)";
+  }
+
+  const dimsFirma = new Set(parsed.dims);
+  const candidatas = [];
+
+  for (const [palabra, entry] of Object.entries(state.lexico)) {
+    const firmaPal = typeof entry === "string" ? entry : entry.firma;
+    const p = parsearDelta(firmaPal);
+    if (!p) continue;
+
+    if (firmaPal === firma) {
+      candidatas.push({ palabra, afinidad: 1.0, cat: entry.cat || "" });
+      continue;
+    }
+
+    if (p.dims.length === 0) continue;
+
+    const setPal = new Set(p.dims);
+    let intersec = 0;
+    for (const d of dimsFirma) if (setPal.has(d)) intersec++;
+    const union = new Set([...dimsFirma, ...setPal]).size;
+    const afinidad = union > 0 ? intersec / union : 0;
+
+    if (afinidad > 0.3) {
+      candidatas.push({ palabra, afinidad, cat: entry.cat || "" });
+    }
+  }
+
+  candidatas.sort((a, b) => b.afinidad - a.afinidad);
+  if (candidatas.length === 0) return "(sin anclaje próximo)";
+
+  return candidatas.slice(0, 3)
+    .map(c => `${c.palabra} (${Math.round(c.afinidad * 100)}%)`)
+    .join(" · ");
+}
+
+function generarFraseTopologica(firma, nodo) {
+  const parsed = parsearDelta(firma);
+  if (!parsed) return "";
+
+  if (parsed.dims.length === 0) {
+    const frasesVacio = [
+      "El silencio acoge el reposo del sistema.",
+      "La calma disuelve la tensión en el vacío fértil.",
+      "Pausa en el origen: nada busca forzar el flujo."
+    ];
+    return frasesVacio[Math.floor(Math.random() * frasesVacio.length)];
+  }
+
+  let aristaSaliente = null;
+  for (const a of state.aristas.values()) {
+    if (a.origen === firma) {
+      if (!aristaSaliente || a.peso > aristaSaliente.peso) aristaSaliente = a;
+    }
+  }
+
+  const palabraOrigen = nodo?.palabras?.[0] || Object.keys(state.lexico).find(k => {
+    const entry = state.lexico[k];
+    return (typeof entry === "string" ? entry : entry.firma) === firma;
+  }) || DIM_NAMES[parsed.dims[0]] || "el estado";
+
+  if (aristaSaliente && Math.random() < 0.65) {
+    const nodoDest = state.nodos.get(aristaSaliente.destino);
+    const palabraDest = nodoDest?.palabras?.[0] || Object.keys(state.lexico).find(k => {
+      const entry = state.lexico[k];
+      return (typeof entry === "string" ? entry : entry.firma) === aristaSaliente.destino;
+    }) || "la siguiente estación";
+
+    const plantillasTransicion = [
+      `"${palabraOrigen}" deviene en "${palabraDest}" conforme se modula la polaridad.`,
+      `El movimiento transita desde "${palabraOrigen}" hacia "${palabraDest}".`,
+      `"${palabraOrigen}" abre la geodésica que despierta a "${palabraDest}".`,
+      `La oscilación transforma a "${palabraOrigen}" en el espacio de "${palabraDest}".`
+    ];
+    return plantillasTransicion[Math.floor(Math.random() * plantillasTransicion.length)];
+  }
+
+  const d1 = DIM_NAMES[parsed.dims[0]] || parsed.dims[0];
+  const d2 = parsed.dims[1] ? (DIM_NAMES[parsed.dims[1]] || parsed.dims[1]) : null;
+  const pol = nodo?.polaridad || calcularPolaridad(parsed.dims, parsed.tree);
+
+  if (pol === "+") {
+    if (d2) return `"${palabraOrigen}" expande ${d1} mediante un pulso de ${d2}.`;
+    return `"${palabraOrigen}" activa la fuerza de ${d1} hacia el exterior.`;
+  } else if (pol === "-") {
+    if (d2) return `"${palabraOrigen}" recibe la tensión de ${d1} y la asimila en ${d2}.`;
+    return `"${palabraOrigen}" retiene la memoria de ${d1} en quietud interior.`;
+  } else {
+    if (d2) return `"${palabraOrigen}" equilibra armónicamente ${d1} y ${d2}.`;
+    return `"${palabraOrigen}" sostiene la presencia de ${d1} sin exceso.`;
+  }
+}
+
+function leerFirma(firma, contexto = "input", palabrasOrigen = []) {
+  firma = canonFirma(firma);
+  const parsed = parsearDelta(firma);
+  if (!parsed) return;
+
+  for (const d of parsed.dims) {
+    const i = DIMS.indexOf(d);
+    if (i >= 0) state.s[i] = clip(state.s[i] + (contexto === "autónomo" ? 0.008 : contexto === "aprendizaje" ? 0.12 : 0.08), 0.005, 0.6);
+  }
+  const iXi = DIMS.indexOf("Ξ");
+  state.s[iXi] = clip(state.s[iXi] + (contexto === "autónomo" ? 0.004 : 0.03), 0.005, 0.7);
+  normalizar(state.s);
+
+  const ahora = Date.now();
+  const pol = calcularPolaridad(parsed.dims, parsed.tree);
+
+  if (!state.nodos.has(firma)) {
+    state.nodos.set(firma, {
+      firma, freq: 1, primeraVez: ahora, ultimaVez: ahora,
+      dims: parsed.dims.slice(),
+      inversa: invertirFirma(firma),
+      polaridad: pol,
+      contexto,
+      palabras: palabrasOrigen.slice(0, 8),
+    });
+  } else {
+    const n = state.nodos.get(firma);
+    if (contexto !== "autónomo") n.freq++;
+    n.ultimaVez = ahora;
+    n.contexto = contexto;
+    n.polaridad = pol;
+    n.inversa = invertirFirma(firma);
+    for (const p of palabrasOrigen) {
+      if (!n.palabras.includes(p)) n.palabras.push(p);
+    }
+    if (n.palabras.length > 8) n.palabras = n.palabras.slice(0, 8);
+  }
+
+  if (state.ultimaFirma && state.ultimaFirma !== firma) {
+    const clave = state.ultimaFirma + "|" + firma;
+    if (!state.aristas.has(clave)) {
+      state.aristas.set(clave, {
+        origen: state.ultimaFirma, destino: firma,
+        peso: 1, primeraVez: ahora, ultimaVez: ahora,
+      });
+    } else {
+      const a = state.aristas.get(clave);
+      if (contexto !== "autónomo") a.peso++;
+      a.ultimaVez = ahora;
+    }
+  }
+  state.ultimaFirma = firma;
+}
+
+function emitirFirma() {
+  const candidataSigma = firmaDesdeSigma();
+  const candidatasGrafo = [];
+
+  for (const [firma, nodo] of state.nodos.entries()) {
+    let afinidad = 0;
+    for (const d of nodo.dims) {
+      const i = DIMS.indexOf(d);
+      if (i >= 0) afinidad += state.s[i];
+    }
+    let peso = afinidad * Math.log(1 + nodo.freq);
+
+    const posReciente = state.ultimasEmisiones.indexOf(firma);
+    if (posReciente !== -1) {
+      peso *= 0.12 / (posReciente + 1);
+    }
+
+    candidatasGrafo.push({ firma, nodo, peso });
+  }
+
+  candidatasGrafo.sort((a, b) => b.peso - a.peso);
+
+  let elegida = candidataSigma;
+  if (state.ultimasEmisiones[0] === candidataSigma && candidatasGrafo.length > 1) {
+    elegida = candidatasGrafo[0].firma !== candidataSigma ? candidatasGrafo[0].firma : candidatasGrafo[1].firma;
+  } else if (candidatasGrafo.length > 0 && Math.random() < 0.7) {
+    if (candidatasGrafo[0].firma === state.ultimasEmisiones[0] && candidatasGrafo.length > 1) {
+      elegida = candidatasGrafo[1].firma;
+    } else {
+      elegida = candidatasGrafo[0].firma;
+    }
+  }
+
+  elegida = canonFirma(elegida);
+  state.ultimasEmisiones.unshift(elegida);
+  if (state.ultimasEmisiones.length > 4) state.ultimasEmisiones.pop();
+
+  return elegida;
+}
+
+function procesarTextoTrayectoria(texto) {
+  const tokens = tokenizar(texto);
+  const conocidas = [];
+  const desconocidas = [];
+
+  for (let i = 0; i < tokens.length; i++) {
+    const t = tokens[i];
+    const norm = normalizarToken(t);
+    const entry = state.lexico[t] || state.lexico[norm];
+    if (entry) {
+      const firma = typeof entry === "string" ? entry : entry.firma;
+      conocidas.push({ palabra: t, firma, cat: entry.cat || "" });
+    } else {
+      desconocidas.push(t);
+      const rolProv = (typeof madreRol === "function") ? madreRol(tokens, i) : null;
+      if (rolProv && rolProv.firma) {
+        conocidas.push({ palabra: t, firma: rolProv.firma, cat: rolProv.rol, provisional: true });
+      }
+    }
+  }
+
+  return { conocidas, desconocidas };
+}
+
+function respirar() {
+  const t = state.respiraciones;
+  const phi = 0.5 * (1 + Math.cos(t * 0.4));
+  const phi_c = 1 - phi;
+  const iPhiE = DIMS.indexOf("φe");
+  const iPhiC = DIMS.indexOf("φc");
+  const iXi = DIMS.indexOf("Ξ");
+  state.s[iPhiE] = state.s[iPhiE] * 0.95 + phi * 0.015;
+  state.s[iPhiC] = state.s[iPhiC] * 0.95 + phi_c * 0.015;
+  state.s[iXi] = state.s[iXi] * 0.98 + 0.008;
+  for (let i = 0; i < N; i++) if (i !== iXi) state.s[i] += (1 / N - state.s[i]) * 0.03; // retorno suave al centro: ninguna dimensión se apaga ni se apropia del campo
+  normalizar(state.s);
+  state.respiraciones++;
+  renderDims();
+  renderStats();
+}
+setInterval(respirar, 4000);
+
+function ciclo() {
+  if (!state.activo) return;
+  state.ciclos++;
+
+  let accion = null;
+
+  if (state.inputPendiente) {
+    const ip = state.inputPendiente;
+    state.inputPendiente = null;
+
+    const matchDef = ip.texto ? ip.texto.match(/^([a-záéíóúñ]+)\s*=\s*(Ξ.*)$/i) : null;
+    if (matchDef) {
+      const nuevaPalabra = matchDef[1].toLowerCase().trim();
+      const firmaDef = matchDef[2].trim();
+      state.lexico[nuevaPalabra] = { cat: "aprendida", uso: "definida por usuario", firma: firmaDef };
+      state.aprendidas.add(nuevaPalabra);
+      state.pendientes = state.pendientes.filter(p => p.palabra !== nuevaPalabra && p.word !== nuevaPalabra);
+      leerFirma(firmaDef, "aprendizaje", [nuevaPalabra]);
+      const nodo = state.nodos.get(firmaDef);
+      const frase = `La palabra "${nuevaPalabra}" ha quedado anclada canónicamente a ${firmaDef}.`;
+      accion = { tipo: "leer", firma: firmaDef, detalle: `anclé "${nuevaPalabra}" → ${firmaDef}`, palabras: [nuevaPalabra] };
+      appendMessageBot(firmaDef, `${nuevaPalabra} (100%)`, "aprendizaje", "leer", nodo, [nuevaPalabra], frase);
+    } else if (ip.tipo === "delta") {
+      leerFirma(ip.firma, "input");
+      const nodo = state.nodos.get(ip.firma);
+      const trad = firmaAEspanol(ip.firma);
+      const frase = generarFraseTopologica(ip.firma, nodo);
+      accion = { tipo: "leer", firma: ip.firma, detalle: "leí Δ " + ip.firma, palabras: [] };
+      appendMessageBot(ip.firma, trad, "input", "leer", nodo, [], frase);
+    } else {
+      const { conocidas, desconocidas } = procesarTextoTrayectoria(ip.texto);
+
+      for (const d of desconocidas) {
+        const existente = state.pendientes.find(p => (p.palabra === d || p.word === d));
+        if (existente) existente.freq++;
+        else state.pendientes.push({ palabra: d, word: d, freq: 1 });
+      }
+
+      if (conocidas.length === 0) {
+        accion = { tipo: "leer", firma: "Ξ", detalle: "texto sin palabras conocidas", palabras: [] };
+        appendMessageBot("Ξ", "pausa · silencio", "texto", "leer", null, [], "No reconozco estas palabras aún; las he guardado en pendientes para aprender su firma.");
+      } else {
+        const firmasRecorridas = [];
+        for (const item of conocidas) {
+          leerFirma(item.firma, "texto", [item.palabra]);
+          firmasRecorridas.push(item.firma);
+        }
+
+        const ultimaF = conocidas[conocidas.length - 1].firma;
+        const nodoFinal = state.nodos.get(ultimaF);
+        const resumenEspanol = conocidas.map(c => c.palabra).join(" → ");
+        const fraseGeodesica = `Trayectoria asimilada: "${conocidas.map(c => c.palabra).join(" ")}" ha trazado un camino en el sustrato.`;
+
+        accion = {
+          tipo: "leer",
+          firma: firmasRecorridas.join(" → "),
+          detalle: `geodésica: ${conocidas.map(c => `${c.palabra} (${c.firma})`).join(" → ")}`,
+          palabras: conocidas.map(c => c.palabra),
+        };
+
+        appendMessageBot(accion.firma, resumenEspanol, "trayectoria", "leer", nodoFinal, accion.palabras, fraseGeodesica);
+      }
+    }
+  } else {
+    const firma = emitirFirma();
+    const parsed = parsearDelta(firma);
+    if (parsed) {
+      leerFirma(firma, "autónomo");
+      const nodo = state.nodos.get(firma);
+      const traduccion = firmaAEspanol(firma);
+      const frase = generarFraseTopologica(firma, nodo);
+
+      accion = { tipo: "emitir", firma, detalle: "emití " + firma, palabras: [] };
+      appendMessageBot(firma, traduccion, "autónomo", "emitir", nodo, nodo?.palabras || [], frase);
+    }
+  }
+
+  if (state.ciclos % 5 === 0 && state.pendientes.length > 0) {
+    const pendiente = state.pendientes[0];
+    const w = pendiente.palabra || pendiente.word;
+    const sugerenciaFirma = firmaDesdeSigma();
+    const preguntaTexto = `Tengo la palabra "${w}" (×${pendiente.freq}) pendiente de anclaje. ¿Qué firma le asignas? Puedes escribir por ejemplo: ${w} = ${sugerenciaFirma}`;
+    appendMessageBot("◇", "", "curiosidad", "pregunta", null, [], preguntaTexto);
+  }
+
+  if (!accion) accion = { tipo: "callar", detalle: "(silencio)", palabras: [] };
+
+  state.decisionLog.unshift({
+    ciclo: state.ciclos,
+    ...accion,
+    timestamp: Date.now(),
+  });
+  if (state.decisionLog.length > 30) state.decisionLog.pop();
+
+  renderCiclo();
+  renderDims();
+  renderStats();
+  renderGrafo();
+  renderLexico();
+  renderPendientes();
+}
+
+function appendMessageBot(firma, traduccion, tipo, clase, nodo, palabras, frase = "") {
+  const el = document.createElement("div");
+  el.className = "msg bot " + clase;
+
+  const firmaDiv = document.createElement("div");
+  firmaDiv.className = "firma";
+  firmaDiv.textContent = firma;
+  el.appendChild(firmaDiv);
+
+  if (traduccion) {
+    const trad = document.createElement("div");
+    trad.className = "espanol";
+    trad.textContent = traduccion;
+    el.appendChild(trad);
+  }
+
+  if (frase) {
+    const fraseDiv = document.createElement("div");
+    fraseDiv.className = "frase";
+    fraseDiv.textContent = frase;
+    el.appendChild(fraseDiv);
+  }
+
+  if (nodo) {
+    const meta = document.createElement("div");
+    meta.className = "meta";
+    let html = 'tipo: <span style="color:var(--purple)">' + tipo + '</span>';
+    html += '<span class="freq">freq=' + nodo.freq + '</span>';
+    html += '<span class="dims">' + (nodo.dims.join(" ") || "—") + '</span>';
+    html += '<span class="pol" style="color:' + (nodo.polaridad === "+" ? "var(--amber)" : nodo.polaridad === "-" ? "var(--accent)" : "var(--muted)") + '">pol=' + nodo.polaridad + '</span>';
+    if (nodo.inversa && nodo.inversa !== firma) html += '<span style="color:var(--pink)">inv=' + nodo.inversa + '</span>';
+    meta.innerHTML = html;
+    el.appendChild(meta);
+  }
+
+  chatLog.appendChild(el);
+  chatLog.scrollTop = chatLog.scrollHeight;
+}
+
+function enviar() {
+  const texto = input.value.trim();
+  if (!texto) return;
+
+  if (madreManejar(texto)) { input.value = ""; input.style.height = "auto"; return; }
+  const esDelta = esFirmaDelta(texto);
+  if (esDelta) {
+    const parsed = parsearDelta(texto);
+    if (parsed) {
+      appendUser(texto);
+      state.inputPendiente = { tipo: "delta", firma: parsed.firma };
+    }
+  } else {
+    appendUser(texto);
+    state.inputPendiente = { tipo: "texto", texto };
+  }
+
+  input.value = "";
+  input.style.height = "auto";
+  setTimeout(ciclo, 400);
+  setTimeout(() => madreProponer(texto), 900);
+}
+
+function appendUser(texto) {
+  const el = document.createElement("div");
+  el.className = "msg user";
+  el.textContent = texto;
+  chatLog.appendChild(el);
+  chatLog.scrollTop = chatLog.scrollHeight;
+}
+
+function renderDims() {
+  dimsEl.innerHTML = DIMS.map((d, i) => {
+    const v = state.s[i];
+    const max = Math.max(...state.s);
+    const pct = max > 0 ? (v / max) * 100 : 0;
+    return '<div class="dim">' +
+      '<div class="sym">' + d + '</div>' +
+      '<div class="bar"><div class="bar-fill" style="width:' + pct.toFixed(1) + '%"></div></div>' +
+      '<div class="val">' + v.toFixed(3) + '</div>' +
+      '</div>';
+  }).join("");
+}
+
+function renderStats() {
+  const consolidados = Array.from(state.nodos.values()).filter(n => n.freq >= 3).length;
+  statsEl.innerHTML =
+    '<div>Ciclo: <b>' + state.ciclos + '</b></div>' +
+    '<div>Firma Σ: <b>' + firmaDesdeSigma() + '</b></div>' +
+    '<div>Nodos: <b>' + state.nodos.size + '</b></div>' +
+    '<div>Aristas: <b>' + state.aristas.size + '</b></div>' +
+    '<div>Consolidados: <b>' + consolidados + '</b></div>' +
+    '<div>Palabras en Gramática: <b>' + Object.keys(state.lexico).length + '</b></div>' +
+    '<div>Pendientes: <b>' + state.pendientes.length + '</b></div>';
+}
+
+function renderLexico() {
+  const entries = Object.entries(state.lexico).sort((a, b) => a[0].localeCompare(b[0]));
+  lexListEl.innerHTML = entries.map(([word, entry]) => {
+    const firma = typeof entry === "string" ? entry : entry.firma;
+    const cat = entry.cat ? `[${entry.cat}]` : "";
+    let cls = "lex-item";
+    if (state.aprendidas.has(word)) cls += " learned";
+    return '<div class="' + cls + '">' +
+      '<div><div class="word">' + word + ' <span class="cat">' + cat + '</span></div>' +
+      '<div class="firma">' + firma + '</div></div>' +
+      '</div>';
+  }).join("");
+}
+
+function renderPendientes() {
+  if (state.pendientes.length === 0) {
+    pendListEl.innerHTML = '<div style="color:var(--muted);font-family:var(--mono);font-size:0.7rem;padding:8px;">Sin palabras pendientes.</div>';
+    return;
+  }
+  pendListEl.innerHTML = state.pendientes.map(p => {
+    const w = p.palabra || p.word;
+    return '<div class="pend-item">' +
+      '<span class="word">' + w + '</span>' +
+      '<span class="freq">×' + p.freq + '</span>' +
+      '<button class="btn" data-w="' + w + '">anclar</button>' +
+      '</div>';
+  }).join("");
+  pendListEl.querySelectorAll(".btn").forEach(btn => {
+    btn.addEventListener("click", () => {
+      const w = btn.dataset.w;
+      input.value = w + " = " + firmaDesdeSigma();
+      input.focus();
+    });
+  });
+}
+
+function renderGrafo() {
+  const nodos = Array.from(state.nodos.values()).sort((a, b) => b.freq - a.freq);
+  const aristas = Array.from(state.aristas.values()).sort((a, b) => b.peso - a.peso);
+
+  const nodosHtml = nodos.slice(0, 25).map(n => {
+    let cls = "nodo-item";
+    if (n.freq >= 3) cls += " consolidado";
+    const palabrasStr = n.palabras && n.palabras.length > 0
+      ? '<div class="lex">' + n.palabras.slice(0, 5).join(" · ") + '</div>'
+      : '';
+    const polColor = n.polaridad === "+" ? "var(--amber)" : n.polaridad === "-" ? "var(--accent)" : "var(--muted)";
+    return '<div class="' + cls + '">' +
+      '<div style="display:flex;justify-content:space-between">' +
+      '<span class="firma">' + n.firma + '</span>' +
+      '<span class="freq">× ' + n.freq + '</span>' +
+      '</div>' +
+      '<div style="display:flex;justify-content:space-between;font-size:0.62rem;margin-top:2px">' +
+      '<span style="color:var(--purple)">' + (n.dims.join(" ") || "—") + '</span>' +
+      '<span class="pol" style="color:' + polColor + '">pol: ' + n.polaridad + '</span>' +
+      '</div>' +
+      palabrasStr +
+      '</div>';
+  }).join("");
+
+  const aristasHtml = aristas.slice(0, 15).map(a =>
+    '<div class="arista-item">' +
+    '<span><span class="origen">' + a.origen + '</span> → <span class="destino">' + a.destino + '</span></span>' +
+    '<span class="peso">× ' + a.peso + '</span>' +
+    '</div>'
+  ).join("");
+
+  grafoListEl.innerHTML =
+    '<div style="font-size:0.7rem;color:var(--muted);margin-bottom:6px">Nodos (' + nodos.length + '):</div>' +
+    nodosHtml +
+    '<div style="font-size:0.7rem;color:var(--muted);margin:10px 0 6px 0">Aristas causales (' + aristas.length + '):</div>' +
+    (aristasHtml || '<div style="color:var(--muted);font-family:var(--mono);font-size:0.68rem">Sin transiciones.</div>');
+}
+
+function renderCiclo() {
+  if (state.decisionLog.length === 0) {
+    cicloListEl.innerHTML = '<div style="color:var(--muted);font-family:var(--mono);font-size:0.7rem;padding:8px;">Sin ciclos.</div>';
+    return;
+  }
+  cicloListEl.innerHTML = state.decisionLog.map(e =>
+    '<div class="ciclo-item ' + e.tipo + '">' +
+    '<div style="display:flex;justify-content:space-between">' +
+    '<span class="accion">#' + e.ciclo + ' · ' + e.tipo.toUpperCase() + '</span>' +
+    '<span class="valor">' + (e.firma || "") + '</span>' +
+    '</div>' +
+    '<div style="font-size:0.62rem;color:var(--muted);margin-top:2px">' + e.detalle + '</div>' +
+    '</div>'
+  ).join("");
+}
+
+const CANTO_V_TEXT = `Amanece en el valle. Un caminante llega a la encrucijada y encuentra a un anciano sentado bajo un roble centenario.
+—Hola, buen día —dice el caminante con voz serena.
+—Buenos días, viajero. ¿De dónde vienes y hacia dónde te diriges? —responde el anciano mientras respira con lentitud.
+—Vengo de la gran ciudad, donde todo era prisa, ruido y confusión. Busco la calma, pero tengo miedo de perderme en el camino.
+—No temas a la pérdida —dice el viejo sonriendo con calma—. El miedo es solo la memoria advirtiéndote que estás vivo. Si quieres encontrar la verdad, no corras. Mira el río: el agua fluye con fuerza, pero nunca olvida su cauce. El amor y la paciencia te enseñarán lo que los libros callan.
+—Entiendo lo que dices. Muchas gracias por tus palabras. Me quedaré un momento aquí a descansar.
+—Descansa en paz, amigo. El espacio es amplio y el tiempo es suficiente. Adiós.`;
+
+function inicializar() {
+  promptView.textContent = SYSTEM_PROMPT;
+  const madreEl = $('madreView');
+  if (madreEl) madreEl.textContent = CANTO_V_TEXT;
+
+  const feedBtn = $('alimentarMadreBtn');
+  if (feedBtn) {
+    feedBtn.addEventListener('click', () => {
+      input.value = "el amor y la paciencia enseñan la calma cuando el miedo se disuelve";
+      enviar();
+    });
+  }
+
+  const firmasVistas = new Set();
+  for (const entry of Object.values(GRAMATICA_ES)) {
+    const firma = typeof entry === "string" ? entry : entry.firma;
+    if (firmasVistas.has(firma)) continue;
+    firmasVistas.add(firma);
+    const parsed = parsearDelta(firma);
+    if (!parsed) continue;
+
+    state.nodos.set(firma, {
+      firma, freq: 1,
+      primeraVez: Date.now(), ultimaVez: Date.now(),
+      dims: parsed.dims,
+      inversa: invertirFirma(firma),
+      polaridad: calcularPolaridad(parsed.dims),
+      contexto: "gramatica",
+      palabras: [],
+    });
+  }
+}
+
+sendBtn.addEventListener("click", enviar);
+input.addEventListener("keydown", e => {
+  if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); enviar(); }
+});
+input.addEventListener("input", () => {
+  input.style.height = "auto";
+  input.style.height = Math.min(input.scrollHeight, 120) + "px";
+});
+
+document.querySelectorAll(".tab").forEach(tab => {
+  tab.addEventListener("click", () => {
+    document.querySelectorAll(".tab").forEach(t => t.classList.toggle("active", t === tab));
+    document.querySelectorAll(".tab-content").forEach(c => {
+      c.classList.toggle("active", c.id === "tab-" + tab.dataset.tab);
+    });
+  });
+});
+
+$("pauseBtn").addEventListener("click", () => {
+  state.activo = !state.activo;
+  const badge = $("badge");
+  const btn = $("pauseBtn");
+  if (state.activo) {
+    badge.textContent = "activo · ciclo 8s · gramática y geodésicas";
+    badge.classList.remove("off");
+    btn.textContent = "⏸ Pausar";
+    btn.classList.add("pause");
+  } else {
+    badge.textContent = "pausado";
+    badge.classList.add("off");
+    btn.textContent = "▶ Activar";
+    btn.classList.remove("pause");
+  }
+});
+
+$("resetBtn").addEventListener("click", () => {
+  if (!confirm("¿Reiniciar todo?")) return;
+  state.s = new Array(N).fill(1 / N);
+  state.nodos = new Map();
+  state.aristas = new Map();
+  state.lexico = JSON.parse(JSON.stringify(GRAMATICA_ES));
+  state.aprendidas = new Set();
+  state.pendientes = [];
+  state.ultimaFirma = null;
+  state.ultimasEmisiones = [];
+  state.mensajes = [];
+  state.ciclos = 0;
+  state.respiraciones = 0;
+  state.decisionLog = [];
+  state.inputPendiente = null;
+  state.patrones = {};
+  state.madre = null; state.adiciones = []; state.propuesta = null; state.trazaMadre = []; madreChip();
+  chatLog.innerHTML = "";
+  inicializar();
+  appendMessageBot("Ξ", "calma (100%) · silencio (100%) · pausa (100%)", "init", "emitir", null, [], "El silencio primordial acoge el reposo del sistema.");
+  renderDims(); renderStats(); renderLexico(); renderPendientes(); renderGrafo(); renderCiclo();
+});
+
+$("exportBtn").addEventListener("click", () => {
+  const dump = {
+    exportado: new Date().toISOString(),
+    estado_sigma: state.s.map((v, i) => ({ dim: DIMS[i], valor: +v.toFixed(5) })),
+    firma_sigma: firmaDesdeSigma(),
+    nodos: Array.from(state.nodos.values()),
+    aristas: Array.from(state.aristas.values()),
+    lexico: state.lexico,
+    aprendidas: Array.from(state.aprendidas),
+    pendientes: state.pendientes,
+    ciclos: state.ciclos,
+    decisiones: state.decisionLog,
+    madre_cargado: !!state.madre,
+    adiciones: state.adiciones,
+    traza_madre: state.trazaMadre,
+  };
+  const blob = new Blob([JSON.stringify(dump, null, 2)], { type: "application/json" });
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(blob);
+  a.download = "hibrido-delta-gramatica-" + Date.now() + ".json";
+  a.click();
+  URL.revokeObjectURL(a.href);
+});
+
+// INIT
+inicializar();
+renderDims(); renderStats(); renderLexico(); renderPendientes(); renderGrafo(); renderCiclo();
+input.focus();
+
+appendMessageBot("Ξ", "calma (100%) · silencio (100%) · pausa (100%)", "init", "emitir", null, [], "El silencio primordial acoge el reposo del sistema.");
+
+// ═══ MADRE · corpus, Guía de Interpretación e isomorfismo ═══
+state.madre = null; state.adiciones = []; state.propuesta = null; state.trazaMadre = [];
+const mTraza = (tipo, o) => state.trazaMadre.push({ t: Date.now(), tipo, ...o });
+const mLk = t => t ? (state.lexico[t] || state.lexico[normalizarToken(t)]) : null;
+const mDims = f => { const p = parsearDelta(f); return p ? p.dims : []; };
+const mRe = w => new RegExp("(^|[^\\p{L}])" + w.replace(/[.*+?^${}()|[\]\\]/g, "\\$&") + "([^\\p{L}]|$)", "iu");
+const mBot = (txt, firma = "◇", cls = "pregunta") => appendMessageBot(firma, "", "madre", cls, null, [], txt);
+
+function madreChip() {
+  const c = $("madreChip");
+  c.textContent = state.madre ? `Madre: ${state.madre.vocab.size} voces · +${state.adiciones.length} ampliaciones` : "Madre: sin cargar";
+  c.classList.toggle("off", !state.madre);
+}
+function madreCargar(raw) {
+  const limpio = raw.replace(/\$[^$]*\$/g, " ").replace(/[*`#>_\\]/g, " ");
+  const vocab = new Set(tokenizar(limpio));
+  const frases = limpio.split(/(?<=[.?!…])\s+|\n+/).map(s => s.trim()).filter(s => s.split(/\s+/).length >= 4);
+  let anclas = 0;
+  for (const l of raw.split("\n")) {
+    if (!l.includes("→")) continue;
+    const m = [...l.split("→")[1].matchAll(/\\Xi\\\{(.*?)\\\}/g)];
+    const pal = (l.match(/`([^`]+)`/) || [])[1];
+    if (m.length < 2 || !pal) continue;
+    const f = canonFirma("Ξ{" + m[1][1].replace(/\\ /g, " ").replace(/\\varphi_e/g, "φe").replace(/\\varphi_c/g, "φc").replace(/\\Omega/g, "Ω").replace(/\\/g, "").trim() + "}");
+    const w = pal.trim().split(/\s+/).pop();
+    if (parsearDelta(f)) { state.lexico[w] = { cat: "madre", uso: "ejemplo canónico del Texto Madre", firma: f }; vocab.add(w); anclas++; }
+  }
+  state.madre = { raw, vocab, frases };
+  madreChip();
+  mBot(`Texto Madre cargado: ${vocab.size} voces, ${frases.length} frases, ${anclas} anclas canónicas. Escríbeme; las palabras nuevas las propongo desde la Guía y tus correcciones las valido por isomorfismo con el Madre.`);
+}
+function madreVoz(t) {
+  if (/\?|¿/.test(t)) return "e3";
+  if (/(\.\.\.|…)\s*$/.test(t) || t.trim().length < 4) return "e4";
+  if (/\b(es|son|significa|se define|regla|todo|toda)\b/i.test(t)) return "e2";
+  return "e1";
+}
+function madreRol(t, i) {
+  const pv = mLk(t[i - 1]), nx = mLk(t[i + 1]), p2 = mLk(t[i - 2]);
+  if (pv && pv.cat === "articulo") {
+    return { rol: "sustantivo", firma: "Ξ{S}", regla: `Guía 1a: sigue al artículo «${t[i - 1]}» → estructura o sustantivo (S)` };
+  }
+  if (pv && pv.cat === "preposicion") {
+    if ((t[i - 1] === "con" || t[i - 1] === "sin") && p2 && p2.cat === "verbo")
+      return { rol: "modo", firma: "Ξ{A F}", regla: `Guía 1c: «${t[i - 2]} ${t[i - 1]} …» modifica al verbo → modo o cualidad (A F)` };
+    return { rol: "término", firma: "Ξ{F}", regla: `Guía 1b: sigue a la preposición «${t[i - 1]}» → término o destino (∇→F)` };
+  }
+  if (nx && nx.cat === "verbo" && !/infinitivo/.test(nx.uso))
+    return { rol: "agente", firma: "Ξ{S}", regla: `Guía 1a: antecede al verbo conjugado «${t[i + 1]}» → agente o sujeto (S)` };
+  if (pv && pv.firma === "Ξ{Ξ}")
+    return { rol: "cualidad", firma: "Ξ{S Ω}", regla: `Guía 1a: sigue al verbo ontológico «${t[i - 1]}» → cualidad o ser (S Ω)` };
+  if (pv && (pv.cat === "sustantivo" || pv.cat === "pronombre") && nx && (nx.cat === "sustantivo" || nx.cat === "articulo"))
+    return { rol: "acción", firma: "Ξ{A}", regla: `Guía 1a: conecta sujeto con objeto → verbo de acción (A)` };
+  return null;
+}
+function madreAncla(firma, excl) {
+  const d = new Set(mDims(firma)), pol = calcularPolaridad([...d]);
+  let best = null, bs = 0;
+  for (const [w, e] of Object.entries(state.lexico)) {
+    if (w === excl || !state.madre.vocab.has(w)) continue;
+    const dw = mDims(e.firma);
+    if (!dw.length || calcularPolaridad(dw) !== pol) continue;
+    let s = dw.filter(x => d.has(x)).length / new Set([...d, ...dw]).size;
+    if (s > 0 && /madre/.test(e.cat)) s += 0.6;
+    if (s > bs) { bs = s; best = w; }
+  }
+  return best;
+}
+function madreIso(firma, ancla) {
+  const A = state.lexico[ancla];
+  if (!A || !state.madre.vocab.has(ancla)) return { ok: false, motivo: `«${ancla}» no es una palabra anclada del Texto Madre` };
+  const dA = mDims(A.firma), dF = mDims(firma);
+  if (!dF.length) return { ok: false, motivo: "la firma no es legible" };
+  const pA = calcularPolaridad(dA), pF = calcularPolaridad(dF);
+  if (pA !== pF) return { ok: false, motivo: `su polaridad (${pF}) rompe la de «${ancla}» (${pA})`, a: dF[0], b: dA[0] };
+  const comunes = dF.filter(x => dA.includes(x));
+  if (!comunes.length) return { ok: false, motivo: `no comparte ninguna dimensión con «${ancla}» (${A.firma})`, a: dF[0], b: dA[0] };
+  return { ok: true, comunes, pol: pF };
+}
+function madreEspejo(w, motivo, a, b) {
+  mTraza("espejo", { w, motivo, a, b });
+  mBot((motivo ? `No la anclo todavía: ${motivo}. ` : "") + `En el Texto Madre, «${w}» habita entre la afirmación de ${DIM_NAMES[a] || a} y la duda de ${DIM_NAMES[b] || b}. En tu frase, ¿la usas como acción que expande o como quietud que asimila? Dime a qué palabra del Madre se parece: ${w} ~ ancla`);
+}
+function madreAceptar(w, firma, ancla, iso, ctx) {
+  state.lexico[w] = { cat: "aprendida-madre", uso: `≅ ${ancla} (${ctx.regla})`, firma };
+  state.aprendidas.add(w); state.madre.vocab.add(w);
+  state.pendientes = state.pendientes.filter(p => (p.palabra || p.word) !== w);
+  leerFirma(firma, "aprendizaje", [w]);
+  mTraza("aceptada", { w, firma, ancla, comunes: iso.comunes, rol: ctx.rol, regla: ctx.regla });
+  state.adiciones.push({ w, firma, ancla, comunes: iso.comunes, pol: iso.pol, rol: ctx.rol, regla: ctx.regla, frase: ctx.frase, modo: ctx.modo });
+  state.propuesta = null; madreChip();
+  appendMessageBot(firma, `${w} ≅ ${ancla}`, "isomorfismo", "leer", state.nodos.get(firma), [w],
+    `«${w}» queda anclada al Texto Madre por isomorfismo con «${ancla}» (comparten ${iso.comunes.join(" ")}; polaridad ${iso.pol}). Ampliación #${state.adiciones.length}.`);
+}
+function madreProponer(texto) {
+  if (!state.madre || esFirmaDelta(texto) || /[=~]/.test(texto)) return;
+  const t = tokenizar(texto);
+  const i = t.findIndex(w => w.length > 2 && !mLk(w) && !/^\d+$/.test(w));
+  if (i < 0) return;
+  const w = t[i], modo = madreVoz(texto), r = madreRol(t, i);
+  const top = DIMS.map((s, j) => [s, state.s[j]]).filter(x => x[0] !== "Ξ").sort((a, b) => b[1] - a[1]);
+  const d = x => mDims((mLk(x) || {}).firma || "")[0];
+  if (!r) return madreEspejo(w, "", d(t[i - 1]) || top[0][0], d(t[i + 1]) || top[1][0]);
+  const ancla = madreAncla(r.firma, w), iso = ancla && madreIso(r.firma, ancla);
+  if (!iso || !iso.ok) return madreEspejo(w, "", mDims(r.firma)[0], top[0][0]);
+  const fr = state.madre.frases.find(f => mRe(ancla).test(f));
+  state.propuesta = { w, firma: r.firma, ancla, rol: r.rol, regla: r.regla, frase: texto, modo };
+  mTraza("propuesta", state.propuesta);
+  mBot(`«${w}» es nueva. ${r.regla}. Propongo ${r.firma} por isomorfismo con «${ancla}» (comparten ${iso.comunes.join(" ")}).` + (fr ? ` En el Madre: «${fr.slice(0, 110)}…»` : "") + ` ¿Sí? O corrígeme: ${w} = Ξ{…} ~ ancla`, r.firma, "pregunta");
+}
+function madreManejar(t) {
+  t = t.trim();
+  if (/^(sí|si|ok|confirmo|vale|correcto|de acuerdo)$/i.test(t) && state.propuesta && state.madre) {
+    const p = state.propuesta; appendUser(t);
+    madreAceptar(p.w, p.firma, p.ancla, madreIso(p.firma, p.ancla), p); return true;
+  }
+  const mm = t.match(/^([a-záéíóúñü]+)\s*(?:=\s*(Ξ[^~]*?))?\s*~\s*([a-záéíóúñü]+)$/i) || t.match(/^([a-záéíóúñü]+)\s*=\s*(Ξ[^~]*?)\s*$/i);
+  if (!mm) return false;
+  appendUser(t);
+  if (!state.madre) { mBot("Carga primero el Texto Madre (📖): sin él no hay isomorfismo contra el cual validar."); return true; }
+  const w = mm[1].toLowerCase(), ancla = mm[3] ? mm[3].toLowerCase() : null;
+  const f0 = mm[2] ? mm[2].trim() : (ancla && state.lexico[ancla] ? state.lexico[ancla].firma : null);
+  const firma = f0 && canonFirma(f0);
+  if (!firma || !parsearDelta(firma)) { mBot(`No pude leer la firma de «${w}». Ejemplo: ${w} = Ξ{R φc} ~ miedo`); return true; }
+  const anc = ancla || madreAncla(firma, w);
+  const iso = anc ? madreIso(firma, anc) : { ok: false, motivo: "ninguna palabra anclada del Madre tiene esa estructura", a: mDims(firma)[0], b: "M" };
+  const p = state.propuesta && state.propuesta.w === w ? state.propuesta : { rol: "indicado por el usuario", regla: "corrección del usuario", frase: "", modo: "e2" };
+  if (iso.ok) madreAceptar(w, firma, anc, iso, p); else madreEspejo(w, iso.motivo, iso.a, iso.b);
+  return true;
+}
+function madreExportar() {
+  if (!state.madre) return;
+  const tex = f => "$" + f.replace(/Ξ/g, "\\Xi").replace(/φe/g, "\\varphi_e").replace(/φc/g, "\\varphi_c").replace(/Ω/g, "\\Omega").replace(/[{}]/g, "\\$&").replace(/ /g, "\\ ") + "$";
+  const NM = ["Modo 1 · Extrovertido-Activo ($e_1$)", "Modo 2 · Extrovertido-Estático ($e_2$)", "Modo 3 · Introvertido-Dinámico ($e_3$)", "Modo 4 · Introvertido-Estático ($e_4$)"];
+  let md = state.madre.raw.trimEnd() + "\n\n---\n\n## CANTO VI · AMPLIACIONES DEL CAMPO\n### *Crecimiento guiado por isomorfismo*\n";
+  state.adiciones.forEach((a, k) => {
+    const b = [`«${a.w}» se incorpora al campo como ${a.rol}.`, `- \`${a.w}\` → ${tex(a.firma)} · ${a.regla}. Isomorfa a \`${a.ancla}\`: comparte ${a.comunes.join(" ")}, polaridad ${a.pol}.`, `¿Es «${a.w}» lo mismo que «${a.ancla}» vista desde otro centro? ¿La usas como acción que expande o como quietud que asimila?`, "`...`"];
+    if (a.frase) { if (a.modo === "e2") b[1] += "\n  " + a.frase; else if (a.modo === "e3") b[2] = a.frase; else b[0] = a.frase; }
+    md += `\n### § ${7 + k}. «${a.w}» ≅ «${a.ancla}»\n` + b.map((x, n) => `\n**${NM[n]}:**  \n${x}`).join("\n") + `\n\n**Geodésica Espectral:**  \nEntre «${a.w}» y «${a.ancla}» el lenguaje reconoce una misma forma con dos nombres.\n\n---\n`;
+  });
+  const el = document.createElement("a");
+  el.href = URL.createObjectURL(new Blob([md], { type: "text/markdown" }));
+  el.download = "TEXTO_MADRE_DELTA_ampliado.md"; el.click(); URL.revokeObjectURL(el.href);
+}
+// La emisión autónoma toma frases del corpus en vez de plantillas
+const _gft = generarFraseTopologica;
+generarFraseTopologica = function (firma, nodo) {
+  if (state.madre) for (const p of (nodo && nodo.palabras) || []) {
+    const f = state.madre.frases.filter(s => mRe(p).test(s));
+    if (f.length) return "Del Texto Madre: «" + f[Math.floor(Math.random() * f.length)].slice(0, 160) + "»";
+  }
+  return _gft(firma, nodo);
+};
+(function () {
+  const ex = $("exportBtn");
+  const mk = (txt, fn) => { const b = document.createElement("button"); b.textContent = txt; b.addEventListener("click", fn); ex.before(b); };
+  const fi = document.createElement("input"); fi.type = "file"; fi.accept = ".md,.txt"; fi.style.display = "none";
+  fi.addEventListener("change", async () => { if (fi.files[0]) madreCargar(await fi.files[0].text()); });
+  mk("📖 Cargar Madre", () => fi.click()); mk("⬇ Madre ampliado", madreExportar);
+  const c = document.createElement("span"); c.id = "madreChip"; c.className = "badge off"; ex.before(c); madreChip();
+})();
+mBot("Carga el Texto Madre (📖 Cargar Madre) para que sea el corpus y el juez de las correcciones.");
+
+setInterval(ciclo, 8000);
+</script>
+</body>
+</html>

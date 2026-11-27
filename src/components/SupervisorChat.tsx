@@ -46,7 +46,7 @@ export const SupervisorChat: React.FC<SupervisorChatProps> = ({
   onSaveGroqKey,
 }) => {
   const [isMinimized, setIsMinimized] = useState<boolean>(false);
-  const [provider, setProvider] = useState<"gemini" | "groq">("groq");
+  const [provider, setProvider] = useState<"gemini" | "groq">("gemini");
   const [inputMessage, setInputMessage] = useState<string>("");
   const [isSending, setIsSending] = useState<boolean>(false);
   const [inlineKeyInput, setInlineKeyInput] = useState<string>("");

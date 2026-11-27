@@ -44,7 +44,7 @@ export default function App() {
   const [isRunning, setIsRunning] = useState<boolean>(false);
   const [isProcessing, setIsProcessing] = useState<boolean>(false);
   const [speedMs, setSpeedMs] = useState<number>(1500);
-  const [baseSource, setBaseSource] = useState<"gemini" | "groq" | "simulated">("groq");
+  const [baseSource, setBaseSource] = useState<"gemini" | "groq" | "simulated">("gemini");
   const [isPythonModalOpen, setIsPythonModalOpen] = useState<boolean>(false);
   const [isGroqModalOpen, setIsGroqModalOpen] = useState<boolean>(false);
   const [geminiConfigured, setGeminiConfigured] = useState<boolean>(true);

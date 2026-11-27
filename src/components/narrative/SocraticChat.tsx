@@ -43,7 +43,7 @@ export const SocraticChat: React.FC<SocraticChatProps> = ({
 
   const [inputVal, setInputVal] = useState<string>("");
   const [isSending, setIsSending] = useState<boolean>(false);
-  const [provider, setProvider] = useState<"groq" | "gemini">("groq");
+  const [provider, setProvider] = useState<"groq" | "gemini">("gemini");
   const messagesEndRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
